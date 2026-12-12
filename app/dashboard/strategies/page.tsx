@@ -11,6 +11,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { Skeleton } from "@/components/ui/skeleton"
 import { HistoricalDataTable } from "@/components/historical-data-table"
 import { StrategyAnalyticsModal } from "@/components/strategy-analytics-modal"
+import { StrategyCsvDialog } from '@/components/strategy-csv-dialog'
 import { 
   Plus, 
   Search, 
@@ -48,6 +49,8 @@ export default function StrategiesPage() {
   const [showAddModal, setShowAddModal] = useState(false)
   const [showEditModal, setShowEditModal] = useState(false)
   const [showImportModal, setShowImportModal] = useState(false)
+  const [csvStrategy, setCsvStrategy] = useState<any | null>(null)
+  const [performanceSeries, setPerformanceSeries] = useState<'live' | 'backtest'>('live')
   const [showAnalyticsModal, setShowAnalyticsModal] = useState(false)
   const [importingStrategy, setImportingStrategy] = useState<any | null>(null)
   const [editingStrategy, setEditingStrategy] = useState<any | null>(null)
@@ -204,15 +207,15 @@ export default function StrategiesPage() {
     if (!strategy.historicalData?.entries || strategy.historicalData.entries.length === 0) {
       return 0
     }
-    const entries = strategy.historicalData.entries
+    const entries = strategy.historicalData.entries.filter((entry: any) => entry[performanceSeries] !== '' && entry[performanceSeries] != null)
     const parseNum = (v: any) => {
       if (typeof v === 'number' && Number.isFinite(v)) return v
       const n = Number(String(v).replace(/[^0-9.+-]/g, ''))
       return Number.isFinite(n) ? n : 0
     }
-    const liveValues: number[] = entries.map((e: any) => parseNum(e.live))
+    const liveValues: number[] = entries.map((e: any) => parseNum(e[performanceSeries]))
     return liveValues.reduce((sum, v) => sum + v, 0)
-  }, [])
+  }, [performanceSeries])
 
   const filteredStrategies = strategies.filter(strategy => {
     const matchesSearch = strategy.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
@@ -283,6 +286,11 @@ export default function StrategiesPage() {
 
         {/* Filters */}
         <div className="space-y-4 mb-4 sm:mb-6">
+          <label className="flex flex-wrap items-center gap-2 text-sm font-medium text-muted-foreground">Performance data
+            <select aria-label="Performance data" value={performanceSeries} onChange={event => setPerformanceSeries(event.target.value as 'live' | 'backtest')} className="rounded-md border border-input bg-background px-3 py-2 text-foreground">
+              <option value="live">Live</option><option value="backtest">Backtest</option>
+            </select>
+          </label>
           <div className="flex flex-col sm:flex-row sm:items-center gap-3 sm:gap-4">
             <div className="relative flex-1 max-w-md">
               <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-muted-foreground w-4 h-4" />
@@ -494,18 +502,17 @@ export default function StrategiesPage() {
                   return { totalPnL: 0, avgDailyPnL: 0, hasData: false }
                 }
                 
-                const entries = strategy.historicalData.entries
-                // Use only LIVE values for P&L calculations
+                const entries = strategy.historicalData.entries.filter((entry: any) => entry[performanceSeries] !== '' && entry[performanceSeries] != null)
                 const parseNum = (v: any) => {
                   if (typeof v === 'number' && Number.isFinite(v)) return v
                   const n = Number(String(v).replace(/[^0-9.+-]/g, ''))
                   return Number.isFinite(n) ? n : 0
                 }
-                const liveValues: number[] = entries.map((e: any) => parseNum(e.live))
+                const liveValues: number[] = entries.map((e: any) => parseNum(e[performanceSeries]))
                 const totalPnL = liveValues.reduce((sum, v) => sum + v, 0)
                 const avgDailyPnL = liveValues.length > 0 ? totalPnL / liveValues.length : 0
                 
-                return { totalPnL, avgDailyPnL, hasData: true }
+                return { totalPnL, avgDailyPnL, hasData: entries.length > 0 }
               }
               
               const performance = calculatePerformance()
@@ -604,13 +611,13 @@ export default function StrategiesPage() {
                     <div className="rounded-lg p-3 mb-4 border bg-muted border-border">
                       <div className="flex items-center justify-between">
                         <div>
-                          <div className="text-xs text-muted-foreground">Total P&L</div>
+                          <div className="text-xs text-muted-foreground">{performanceSeries === 'live' ? 'Live' : 'Backtest'} P&amp;L</div>
                           <div className={`text-xl font-bold ${
                             performance.totalPnL < 0 ? 'text-red-600 dark:text-red-400' :
                             performance.totalPnL > 0 ? 'text-green-600 dark:text-green-400' :
                             'text-foreground'
                           }`}>
-                            {performance.totalPnL >= 0 ? '+' : ''}₹{Math.abs(performance.totalPnL).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                            {performance.totalPnL >= 0 ? '+' : '-'}₹{Math.abs(performance.totalPnL).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                           </div>
                         </div>
                         <div>
@@ -620,7 +627,7 @@ export default function StrategiesPage() {
                             performance.avgDailyPnL > 0 ? 'text-green-600 dark:text-green-400' :
                             'text-muted-foreground'
                           }`}>
-                            {performance.avgDailyPnL >= 0 ? '+' : ''}₹{Math.abs(performance.avgDailyPnL).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                            {performance.avgDailyPnL >= 0 ? '+' : '-'}₹{Math.abs(performance.avgDailyPnL).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                           </div>
                         </div>
                       </div>
@@ -645,13 +652,13 @@ export default function StrategiesPage() {
                     let profitFactorFromHistorical = 0
                     
                     if (parsedHistoricalData && parsedHistoricalData.entries && Array.isArray(parsedHistoricalData.entries)) {
-                      const entries = parsedHistoricalData.entries
+                      const entries = parsedHistoricalData.entries.filter((entry: any) => entry[performanceSeries] !== '' && entry[performanceSeries] != null)
                       tradesFromHistorical = entries.length
                       
                       if (tradesFromHistorical > 0) {
                         // Calculate win rate from live P&L entries (count positive entries)
                         const liveEntries = entries.map((e: any) => {
-                          const liveValue = parseFloat(String(e.live || '0')) || 0
+                          const liveValue = parseFloat(String(e[performanceSeries] || '0')) || 0
                           return liveValue
                         })
                         
@@ -666,9 +673,10 @@ export default function StrategiesPage() {
                     }
                     
                     // Use historical data if available, otherwise fall back to strategy stats from trades
-                    const displayTrades = tradesFromHistorical > 0 ? tradesFromHistorical : (strategy.totalTrades || 0)
-                    const displayWinRate = tradesFromHistorical > 0 ? winRateFromHistorical : (strategy.winRate || 0)
-                    const displayProfitFactor = tradesFromHistorical > 0 ? profitFactorFromHistorical : (strategy.profitFactor || 0)
+                    const hasHistory = Array.isArray(parsedHistoricalData?.entries)
+                    const displayTrades = hasHistory ? tradesFromHistorical : (performanceSeries === 'live' ? strategy.totalTrades || 0 : 0)
+                    const displayWinRate = hasHistory ? winRateFromHistorical : (performanceSeries === 'live' ? strategy.winRate || 0 : 0)
+                    const displayProfitFactor = hasHistory ? profitFactorFromHistorical : (performanceSeries === 'live' ? strategy.profitFactor || 0 : 0)
                     
                     return (
                       <>
@@ -696,7 +704,7 @@ export default function StrategiesPage() {
                         <div className="flex items-center justify-between text-xs text-muted-foreground mb-4 border-t pt-3">
                           <span className="flex items-center gap-1">
                             <Target className="w-3 h-3" />
-                            {displayTrades} trades
+                            {displayTrades} {hasHistory ? 'reporting days' : 'trades'}
                           </span>
                           <span className="flex items-center gap-1">
                             <Calendar className="w-3 h-3" />
@@ -729,6 +737,9 @@ export default function StrategiesPage() {
                     </Button>
                   </div>
                   <div className="grid grid-cols-2 gap-2 mt-2">
+                    <Button size="sm" variant="outline" className="col-span-2 w-full" onClick={() => setCsvStrategy(strategy)}>
+                      <Upload className="mr-2 h-4 w-4" /> Upload / view CSV
+                    </Button>
                     <Button 
                       size="sm" 
                       variant="outline" 
@@ -873,6 +884,7 @@ export default function StrategiesPage() {
         )}
 
         {/* Import Historical Data Modal */}
+        {csvStrategy && <StrategyCsvDialog strategy={csvStrategy} open onOpenChange={open => { if (!open) setCsvStrategy(null) }} onSuccess={series => { setPerformanceSeries(series); void fetchStrategies(true, true) }} />}
         {importingStrategy && (
           <ImportDataModal
             open={showImportModal}

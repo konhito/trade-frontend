@@ -76,8 +76,8 @@ export function StrategyAnalyticsModal({ open, onOpenChange, strategy }: Strateg
     }
 
     const entries = strategy.historicalData.entries || []
-    const liveValues = entries.map((e: any) => parseNumeric(e.live))
-    const backtestValues = entries.map((e: any) => parseNumeric(e.backtest))
+    const liveValues = entries.filter((e: any) => e.live !== '' && e.live != null).map((e: any) => parseNumeric(e.live))
+    const backtestValues = entries.filter((e: any) => e.backtest !== '' && e.backtest != null).map((e: any) => parseNumeric(e.backtest))
     
     const totalLive = liveValues.reduce((sum, val) => sum + val, 0)
     const totalBacktest = backtestValues.reduce((sum, val) => sum + val, 0)
@@ -86,8 +86,8 @@ export function StrategyAnalyticsModal({ open, onOpenChange, strategy }: Strateg
     
     const positiveLive = liveValues.filter(v => v > 0).length
     const positiveBacktest = backtestValues.filter(v => v > 0).length
-    const winRateLive = entries.length > 0 ? (positiveLive / entries.length) * 100 : 0
-    const winRateBacktest = entries.length > 0 ? (positiveBacktest / entries.length) * 100 : 0
+    const winRateLive = liveValues.length > 0 ? (positiveLive / liveValues.length) * 100 : 0
+    const winRateBacktest = backtestValues.length > 0 ? (positiveBacktest / backtestValues.length) * 100 : 0
     
     const maxProfitLive = Math.max(...liveValues, 0)
     const maxLossLive = Math.min(...liveValues, 0)

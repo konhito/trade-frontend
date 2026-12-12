@@ -1,4 +1,5 @@
 import { apiFetch } from '@/lib/api'
+import type { CsvPreview, CsvSeries, CsvSources } from '@/lib/strategy-csv'
 
 // Get token from localStorage for client-side calls
 function getAuthToken(): string | undefined {
@@ -169,6 +170,16 @@ export async function updateStrategy(body: { id: string } & Record<string, any>)
 export async function getStrategy(id: string) {
   const token = getAuthToken()
   return apiFetch<{ strategy: any }>(`/strategies/${id}`, { token })
+}
+
+export async function getStrategyCsv(id: string) {
+  return apiFetch<{ csvSources: CsvSources }>(`/strategies/${encodeURIComponent(id)}/csv`, { token: getAuthToken() })
+}
+
+export async function importStrategyCsv(id: string, body: { csv: string; fileName: string; series: CsvSeries; preview: boolean }) {
+  const result = await apiFetch<{ preview: CsvPreview; saved: boolean }>(`/strategies/${encodeURIComponent(id)}/csv`, { method: 'POST', body, token: getAuthToken() })
+  if (result.saved) clearStrategiesCache()
+  return result
 }
 
 export async function deleteStrategy(id: string) {
