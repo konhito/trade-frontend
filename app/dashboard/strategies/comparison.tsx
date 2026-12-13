@@ -13,26 +13,30 @@ export function StrategyCapital({ item, saved }: { item: Item; saved: (amount: n
   const { capital, net, todayNet } = item.report
   const [value, setValue] = useState(String(capital ?? ''))
   const [busy, setBusy] = useState(false)
-  const [error, setError] = useState(false)
+  const [error, setError] = useState('')
   const amount = value ? Number(value) : null
   return <form className="mb-4 space-y-2" onSubmit={async event => {
     event.preventDefault()
     setBusy(true)
-    setError(false)
+    setError('')
     try { await saveStrategyCapital(item.id, amount); saved(amount) }
-    catch { setError(true) }
+    catch (cause) {
+      setError(cause instanceof Error && cause.message === '{"error":"Not found"}'
+        ? 'Capital saving is unavailable on this server. Your changes are unsaved.'
+        : 'Capital could not be saved. Retry.')
+    }
     finally { setBusy(false) }
   }}>
     <div className="flex justify-between gap-2 text-sm">
       <span>Today <b>{rupees(todayNet)}</b></span>
-      <span>Total ROI <b>{roi(net, amount)}</b></span>
+      <span>{amount === capital ? 'Total ROI' : 'ROI preview'} <b>{roi(net, amount)}</b></span>
     </div>
     <div className="flex items-center gap-2">
       <label className="text-sm shrink-0" htmlFor={'capital-' + item.id}>Capital ₹</label>
       <Input id={'capital-' + item.id} type="number" min="0.01" step="0.01" max="1000000000000" placeholder="Set capital" value={value} disabled={busy} onChange={e => setValue(e.target.value)} />
       <Button type="submit" size="sm" disabled={busy || amount === capital}>{busy ? 'Saving…' : 'Save'}</Button>
     </div>
-    {error && <p role="alert" className="text-sm text-red-500">Capital could not be saved. Retry.</p>}
+    {error && <p role="alert" className="text-sm text-red-500">{error}</p>}
   </form>
 }
 

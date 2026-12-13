@@ -28,7 +28,9 @@ async function drawCard(data: ReportData, label: string, capital: number | null,
   }
   ctx.drawImage(logo, 52, 42, 88, 88)
   text('MyTradeJournal', 150, 98, 34, 'white')
-  text(label, 64, 197, 28, '#c5cee0', 580)
+  const title = label.endsWith('/ Live') ? label.slice(0, -4) : label
+  text(title, 64, 197, 28, '#c5cee0', 580)
+  if (title !== label) text('Live', 64 + ctx.measureText(title).width, 197, 28, '#4ade80')
   text(data.today + '  ·  IST', 1085, 94, 28)
   text("TODAY’S P&L", 64, 305, 24)
   text(rupees(data.todayNet), 60, 407, 79, shade(data.todayNet), 570)

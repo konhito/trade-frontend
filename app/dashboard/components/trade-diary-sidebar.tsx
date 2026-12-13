@@ -13,7 +13,6 @@ import {
   GraduationCap,
   Moon,
   ChevronDown,
-  FileSpreadsheet,
 } from "lucide-react";
 
 const navigationItems = [
@@ -22,7 +21,6 @@ const navigationItems = [
   { name: "Strategies", icon: Lightbulb, active: false },
   { name: "Calendar", icon: Calendar, active: false },
   { name: "AI Summarizer", icon: Bot, active: false },
-  { name: "Trade Journal 2026", icon: FileSpreadsheet, active: false },
   { name: "Tools", icon: Hammer, active: false },
   { name: "Affiliate", icon: Handshake, active: false },
   { name: "Tutorials", icon: GraduationCap, active: false },

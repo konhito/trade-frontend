@@ -19,7 +19,6 @@ import {
   Menu,
   Settings,
   BookOpen,
-  FileSpreadsheet,
   LineChart,
   TrendingUp,
 } from "lucide-react";
@@ -142,12 +141,6 @@ export function DashboardLayout({ children }: DashboardLayoutProps) {
       icon: LineChart,
       id: "backtest",
       path: "/dashboard/backtest",
-    },
-    {
-      name: "Trade Journal 2026",
-      icon: FileSpreadsheet,
-      id: "google-sheet-journal",
-      path: "/dashboard/google-sheet-journal",
     },
     { name: "Tools", icon: Hammer, id: "tools", path: "/dashboard/tools" },
     { name: "Profile", icon: User, id: "profile", path: "/dashboard/profile" },
@@ -296,11 +289,13 @@ export function DashboardLayout({ children }: DashboardLayoutProps) {
             className={`border-b border-sidebar-border ${sidebarCollapsed ? "md:p-2" : overview ? "p-4 md:py-5" : "p-4 md:p-6"} p-4`}
           >
             <div
-              className={`cursor-pointer flex items-center gap-1 ${overview ? "md:flex-row" : "md:flex-col"} md:items-center ${sidebarCollapsed ? "" : "md:gap-3"}`}
+              className={`cursor-pointer flex items-center gap-1 ${overview ? "md:gap-2" : "md:flex-col md:gap-3"}`}
               onClick={() => router.push("/")}
             >
               <Logo
-                className={`flex-shrink-0 ${overview ? "h-8 w-8" : sidebarCollapsed ? "h-14 w-14 md:h-12 md:w-12" : "h-14 w-14 md:h-24 md:w-24"}`}
+                width={overview ? 40 : sidebarCollapsed ? 48 : 80}
+                height={overview ? 40 : sidebarCollapsed ? 48 : 80}
+                className="shrink-0"
               />
               {/* Mobile: Always show title */}
               <h1
@@ -313,7 +308,7 @@ export function DashboardLayout({ children }: DashboardLayoutProps) {
               {/* Desktop: Show title only when not collapsed */}
               {!sidebarCollapsed && (
                 <h1
-                  className={`hidden md:block text-base font-bold whitespace-nowrap tracking-tight leading-tight ${
+                  className={`hidden md:block ${overview ? "text-sm" : "text-base"} font-bold whitespace-nowrap tracking-tight leading-tight ${
                     !overview && effectiveTheme === "light" ? "text-black" : "text-white"
                   }`}
                 >

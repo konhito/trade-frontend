@@ -233,7 +233,9 @@ export function HistoricalDataTable({
                         className={`h-8 border-input bg-background focus-visible:ring-1 focus-visible:ring-ring text-right font-semibold ${
                           liveNum < 0
                             ? "text-red-600 dark:text-red-400"
-                            : "text-foreground"
+                            : liveNum > 0
+                              ? "text-green-600 dark:text-green-400"
+                              : "text-foreground"
                         }`}
                         type="number"
                       />
@@ -247,7 +249,9 @@ export function HistoricalDataTable({
                         className={`h-8 border-input bg-background focus-visible:ring-1 focus-visible:ring-ring text-right font-semibold ${
                           backtestNum < 0
                             ? "text-red-600 dark:text-red-400"
-                            : "text-foreground"
+                            : backtestNum > 0
+                              ? "text-green-600 dark:text-green-400"
+                              : "text-foreground"
                         }`}
                         type="number"
                       />

@@ -262,11 +262,23 @@ export default function StrategiesPage() {
         {/* Header Section */}
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-4 sm:mb-6">
           <div>
-            <h1 className="text-2xl font-bold text-foreground">My Strategies</h1>
+            <div className="flex items-center gap-3">
+              <h1 className="text-2xl font-bold text-foreground">My Strategies</h1>
+              {performanceSeries === 'live' && (
+                <span className="inline-flex items-center gap-1.5 text-sm font-semibold text-green-700 dark:text-green-400">
+                  <span aria-hidden="true" className="h-2 w-2 rounded-full bg-green-500 motion-safe:animate-pulse" />
+                  Live
+                </span>
+              )}
+            </div>
             <p className="text-muted-foreground">Manage algo and personal strategies, Live vs Backtest</p>
           </div>
           <div className="flex gap-2">
-            <FullStatisticsDialog series={performanceSeries} />
+            <FullStatisticsDialog
+              strategyReport={summary}
+              series={performanceSeries}
+              comparison={loading ? <Skeleton className="h-28" /> : <Comparison items={filteredStrategies} series={performanceSeries} />}
+            />
             <Button 
               className="bg-primary hover:bg-primary/90 text-primary-foreground"
               onClick={() => setShowAddModal(true)}
@@ -429,7 +441,6 @@ export default function StrategiesPage() {
           </Card>
         </div>
 
-        {!loading && <Comparison key={performanceSeries + selectedCategory + searchTerm + statusFilter + performanceFilter} items={filteredStrategies} series={performanceSeries} />}
         {/* Strategies Grid */}
         {loading ? (
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">

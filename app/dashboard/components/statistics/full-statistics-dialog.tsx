@@ -23,29 +23,31 @@ function PeriodTable({ days, period }: { days: Report['curve']; period: Period }
   const total = summarize(days)
   return <>
     <Values rows={[
-      ['Periods', rows.length], ['Net P&L', cash(total.net)], ['Closed trades', total.trades],
-      ['Win rate', percent(total.rate)], ['Reporting days', days.length], ['Winning days', total.wins],
+      ['Periods', rows.length], ['Net P&L', cash(total.net)], ['Reporting days', days.length],
+      ['Win rate', percent(total.rate)], ['Winning days', total.wins],
       ['Losing days', total.losses], ['Flat days', days.length - total.wins - total.losses],
     ]}/>
     <div className="max-h-[48vh] overflow-auto rounded-xl border" tabIndex={0} aria-label="Period results">
       <table className="w-full whitespace-nowrap text-right text-sm tabular-nums">
         <thead className="sticky top-0 bg-muted"><tr>
-          {[period === 'weekly' ? 'Week starting' : 'Period', 'Net P&L', 'Closed trades', 'Winning days', 'Losing days', 'Win rate', 'Profit factor', 'Commission'].map(h => <th key={h} className="p-3 first:text-left">{h}</th>)}
+          {[period === 'weekly' ? 'Week starting' : 'Period', 'Net P&L', 'Winning days', 'Losing days', 'Win rate', 'Profit factor',
+            ...(total.trades ? ['Closed trades', 'Commission'] : [])].map(h => <th key={h} className="p-3 first:text-left">{h}</th>)}
         </tr></thead>
         <tbody>{(period === 'daily' ? rows.reverse() : rows).map(row => <tr className="border-t" key={row.key}>
           <th className="p-3 text-left font-medium">{period === 'monthly'
             ? new Date(row.key + '-01').toLocaleDateString('en-IN', { month: 'long', year: 'numeric', timeZone: 'UTC' })
             : row.key}</th>
           <td className={'p-3 ' + tone(row.net)}>{cash(row.net)}</td>
-          <td className="p-3">{row.trades}</td><td className="p-3">{row.wins}</td><td className="p-3">{row.losses}</td>
-          <td className="p-3">{percent(row.rate)}</td><td className="p-3">{ratio(row.factor)}</td><td className="p-3">{cash(row.fees)}</td>
+          <td className="p-3">{row.wins}</td><td className="p-3">{row.losses}</td>
+          <td className="p-3">{percent(row.rate)}</td><td className="p-3">{ratio(row.factor)}</td>
+          {total.trades > 0 && <><td className="p-3">{row.trades}</td><td className="p-3">{cash(row.fees)}</td></>}
         </tr>)}</tbody>
       </table>
     </div>
   </>
 }
 
-function Statistics({ report: d }: { report: Report }) {
+function Statistics({ report: d, comparison }: { report: Report; comparison?: ReactNode }) {
   const [period, setPeriod] = useState<Period>('monthly')
   const [from, setFrom] = useState('')
   const [to, setTo] = useState('')
@@ -56,16 +58,18 @@ function Statistics({ report: d }: { report: Report }) {
       new Date(p.date).getTime() <= Date.parse(d.today + 'T23:59:59.999+05:30')))
   const withdrawn = payouts.reduce((sum, p) => sum + Number(p.amount), 0)
   return <Tabs defaultValue="overview" className="min-w-0">
-    <TabsList className="grid h-auto grid-cols-2 sm:grid-cols-5">
+    <TabsList className={`grid h-auto grid-cols-2 ${comparison ? 'sm:grid-cols-3 lg:grid-cols-6' : 'sm:grid-cols-5'}`}>
       <TabsTrigger value="overview">Overview</TabsTrigger>
+      {comparison && <TabsTrigger value="comparison">Comparison</TabsTrigger>}
       <TabsTrigger value="period">Period Analysis</TabsTrigger>
       <TabsTrigger value="bydate">By Date</TabsTrigger>
       <TabsTrigger value="performance">Performance</TabsTrigger>
       <TabsTrigger value="detailed">Detailed Stats</TabsTrigger>
     </TabsList>
+    {comparison && <TabsContent value="comparison">{comparison}</TabsContent>}
     <TabsContent value="overview" className="space-y-4">
       <Overview report={d}/>
-      <Values rows={[['Closed trades', d.closed], ['Open trades', d.open], ['Long trades', d.longs], ['Short trades', d.shorts]]}/>
+      {!comparison && <Values rows={[['Closed trades', d.closed], ['Open trades', d.open], ['Long trades', d.longs], ['Short trades', d.shorts]]}/>}
       <YearSummary report={d}/>
     </TabsContent>
     <TabsContent value="period" className="space-y-4">
@@ -91,45 +95,56 @@ function Statistics({ report: d }: { report: Report }) {
     <TabsContent value="performance"><Performance report={d}/></TabsContent>
     <TabsContent value="detailed">
       <Values rows={[
-        ['Trade P&L after commission', cash(d.tradeNet)], ['Strategy P&L', cash(d.strategyNet)], ['Net P&L', cash(d.net)], ['Commission included', cash(stats.fees)],
-        ['Winning days P&L', cash(stats.gain)], ['Losing days P&L', cash(-stats.loss)], ['Payouts (' + payouts.length + ')', cash(withdrawn)], ['After payouts', cash(d.net - withdrawn)],
-        ['Average hold (calendar days)', ratio(d.averageDuration)], ['Win rate', percent(d.rate)], ['Profit factor', ratio(d.factor)], ['Longest winning streak', stats.maxWins],
+        ['Strategy P&L', cash(d.strategyNet)], ['Winning days P&L', cash(stats.gain)], ['Losing days P&L', cash(-stats.loss)],
+        ['Win rate', percent(d.rate)], ['Profit factor', ratio(d.factor)], ['Longest winning streak', stats.maxWins],
       ]}/>
+      {!comparison && <Values rows={[
+        ['Trade P&L after commission', cash(d.tradeNet)], ['Net P&L', cash(d.net)], ['Commission included', cash(stats.fees)],
+        ['Payouts (' + payouts.length + ')', cash(withdrawn)], ['After payouts', cash(d.net - withdrawn)], ['Average hold (calendar days)', ratio(d.averageDuration)],
+      ]}/>}
     </TabsContent>
   </Tabs>
 }
 
-export default function FullStatisticsDialog({ trigger, series = 'live' }: { trigger?: ReactNode; series?: 'live' | 'backtest' }) {
+export default function FullStatisticsDialog({ trigger, series = 'live', comparison, strategyReport }: {
+  trigger?: ReactNode
+  series?: 'live' | 'backtest'
+  comparison?: ReactNode
+  strategyReport?: Report
+}) {
   const { user } = useAuth()
   const [open, setOpen] = useState(false)
-  const [report, setReport] = useState<Report>()
+  const [combinedReport, setReport] = useState<Report>()
+  const report = strategyReport ?? combinedReport
   const [failed, setFailed] = useState(false)
   const [retry, setRetry] = useState(0)
   const userId = String(user?.id ?? '')
   useEffect(() => {
-    if (!open || !userId) return
+    if (!open || !userId || strategyReport) return
     let active = true
     setReport(undefined)
     setFailed(false)
     const params = { userId, forceRefresh: true }
-    Promise.all([series === 'live' ? listTrades(params) : { trades: [] }, listStrategies(params)])
+    Promise.all([listTrades(params), listStrategies(params)])
       .then(([{ trades }, { strategies }]) => {
-        if (active) setReport(dashboardReport(trades, strategies, indiaToday(), series))
+        if (active) setReport(dashboardReport(trades, strategies, indiaToday()))
       }).catch(() => { if (active) setFailed(true) })
     return () => { active = false }
-  }, [open, userId, series, retry])
+  }, [open, userId, strategyReport, retry])
 
   return <Dialog open={open} onOpenChange={next => { setOpen(next); if (!next) setReport(undefined) }}>
     <DialogTrigger asChild>{trigger ?? <Button variant="outline" className="gap-2"><BarChart3 className="h-4 w-4"/>Full Statistics</Button>}</DialogTrigger>
     <DialogContent className="max-w-[96vw] lg:max-w-6xl max-h-[90dvh] overflow-y-auto grid-cols-1">
       <DialogHeader>
         <DialogTitle>Full Statistics</DialogTitle>
-        <DialogDescription>{series === 'live' ? 'All closed trades after commission and live strategy results' : 'All strategy backtests only'}. Results are grouped by day. Win rate excludes flat days.</DialogDescription>
+        <DialogDescription>{strategyReport
+          ? `${series === 'live' ? 'Live' : 'Backtest'} results for strategies matching your filters`
+          : 'All closed trades after commission and live strategy results'}. Results are grouped by day. Win rate excludes flat days.</DialogDescription>
       </DialogHeader>
       {failed ? <div role="alert">Unable to load statistics. <Button onClick={() => setRetry(n => n + 1)}>Retry</Button></div>
         : !report ? <p role="status">Loading statistics…</p> : <>
           {report.skipped > 0 && <p role="alert">{report.skipped} invalid records excluded.</p>}
-          {report.curve.length ? <Statistics report={report}/> : <p>No realized results through {report.today}.</p>}
+          {report.curve.length ? <Statistics report={report} comparison={comparison}/> : <p>No realized results through {report.today}.</p>}
         </>}
     </DialogContent>
   </Dialog>

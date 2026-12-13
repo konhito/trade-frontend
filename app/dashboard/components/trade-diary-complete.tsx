@@ -38,7 +38,6 @@ import {
   TrendingDown,
   Brain,
   User,
-  FileSpreadsheet,
 } from "lucide-react";
 import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
@@ -123,12 +122,6 @@ function TradeDiarySidebar({ onItemClick }: { onItemClick?: () => void } = {}) {
       icon: Bot,
       id: "ai",
       path: "/dashboard/ai-summarizer",
-    },
-    {
-      name: "Trade Journal 2026",
-      icon: FileSpreadsheet,
-      id: "google-sheet-journal",
-      path: "/dashboard/google-sheet-journal",
     },
     { name: "Tools", icon: Hammer, id: "tools", path: "/dashboard/tools" },
     { name: "Profile", icon: User, id: "profile", path: "/dashboard/profile" },
