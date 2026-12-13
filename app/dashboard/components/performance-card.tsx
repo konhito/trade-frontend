@@ -1,0 +1,128 @@
+'use client'
+
+import { useEffect, useState } from 'react'
+import { Camera, Download, Share2 } from 'lucide-react'
+import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog'
+import { Button } from '@/components/ui/button'
+import { roi, type dashboardReport } from '@/lib/dashboard-report'
+
+export type ReportData = ReturnType<typeof dashboardReport>
+export const rupees = (n: number) => n.toLocaleString('en-IN', { style: 'currency', currency: 'INR' })
+const shade = (n: number) => n < 0 ? '#ff796b' : n > 0 ? '#42d6a1' : '#d3d9e5'
+
+async function drawCard(data: ReportData, label: string, capital: number | null) {
+  const logo = new Image()
+  logo.src = '/logo2.png'
+  await logo.decode()
+  const canvas = document.createElement('canvas')
+  canvas.width = 1440
+  canvas.height = 760
+  const ctx = canvas.getContext('2d')!
+  ctx.fillStyle = '#0c1016'
+  ctx.fillRect(0, 0, 1440, 760)
+  const text = (value: string, x: number, y: number, size: number, color = '#a7b2c3', max = 1200) => {
+    ctx.font = '600 ' + size + 'px "Segoe UI", sans-serif'
+    ctx.fillStyle = color
+    ctx.fillText(value, x, y, max)
+  }
+  ctx.drawImage(logo, 52, 42, 88, 88)
+  text('MyTradeJournal', 150, 98, 34, 'white')
+  text(label, 64, 197, 28, '#c5cee0', 580)
+  text(data.today + '  ·  IST', 1085, 94, 28)
+  text("TODAY’S P&L", 64, 305, 24)
+  text(rupees(data.todayNet), 60, 407, 79, shade(data.todayNet), 570)
+  const points = data.curve.length ? [0, ...data.curve.map(d => d.balance)] : [0, 0]
+  const low = Math.min(...points), high = Math.max(...points)
+  const tint = shade(data.net)
+  const fill = ctx.createLinearGradient(0, 200, 0, 495)
+  fill.addColorStop(0, tint + '55')
+  fill.addColorStop(1, tint + '05')
+  ctx.beginPath()
+  points.forEach((value, i) => ctx.lineTo(680 + 690 * i / Math.max(1, points.length - 1), high === low ? 350 : 485 - 260 * (value - low) / (high - low)))
+  ctx.strokeStyle = tint
+  ctx.lineWidth = 4
+  ctx.stroke()
+  ctx.lineTo(1370, 500)
+  ctx.lineTo(680, 500)
+  ctx.fillStyle = fill
+  ctx.fill()
+  text('Cumulative P&L  ·  ' + (data.curve[0]?.name ?? data.today) + ' – ' + data.today, 680, 545, 22)
+  ctx.fillStyle = '#28313d'
+  ctx.fillRect(64, 581, 1312, 2)
+  const stats = [['TOTAL P&L', rupees(data.net)], ['CAPITAL', capital ? rupees(capital) : '—'], ['TOTAL ROI', roi(data.net, capital)], ['WIN RATE · DAYS', data.rate == null ? '—' : data.rate.toFixed(1) + '%']]
+  stats.forEach(([key, value], i) => {
+    text(key, 64 + i * 336, 639, 21)
+    text(value, 64 + i * 336, 701, 38, 'white', 315)
+  })
+  return canvas.toDataURL('image/png')
+}
+
+export function ShareCard({ data, label }: { data: ReportData; label: string }) {
+  const [image, setImage] = useState('')
+  const [error, setError] = useState('')
+  const [busy, setBusy] = useState(false)
+  const filename = 'MyTradeJournal-' + data.today + '.png'
+  async function preview() {
+    setBusy(true)
+    setError('')
+    try { setImage(await drawCard(data, label, data.capital)) }
+    catch { setError('Could not create the card. Please retry.') }
+    finally { setBusy(false) }
+  }
+  async function share() {
+    try {
+      const blob = await (await fetch(image)).blob()
+      const file = new File([blob], filename, { type: 'image/png' })
+      await navigator.share({ files: [file] })
+    } catch (e) {
+      if ((e as Error).name !== 'AbortError') setError('Sharing unavailable. Download the PNG instead.')
+    }
+  }
+  return <>
+    <Button type="button" variant="outline" size="sm" className="gap-1 px-2 text-xs" disabled={busy} onClick={preview}>
+      <Camera size={16}/>{busy ? 'Preparing…' : 'Share today'}
+    </Button>
+    {!image && error && <span role="alert">{error}</span>}
+    <Dialog open={!!image} onOpenChange={open => { if (!open) { setImage(''); setError('') } }}>
+      <DialogContent className="max-w-3xl">
+        <DialogTitle>Today’s performance</DialogTitle>
+        {image && <img className="rounded-xl w-full" src={image} alt={label + ' today ' + rupees(data.todayNet)}/>}
+        <div className="flex flex-wrap justify-end gap-2">
+          {typeof navigator !== 'undefined' && !!navigator.share && <Button variant="outline" onClick={share}><Share2 size={16} className="mr-2"/>Share</Button>}
+          <Button asChild><a href={image} download={filename}><Download size={16} className="mr-2"/>Download PNG</a></Button>
+        </div>
+        {error && <p role="alert">{error}</p>}
+      </DialogContent>
+    </Dialog>
+  </>
+}
+
+export function useTradeCapital(userId: string) {
+  const key = 'journal-capital-' + userId
+  const [value, setValue] = useState('')
+  useEffect(() => {
+    try { setValue(localStorage.getItem(key) ?? '') } catch { setValue('') }
+  }, [key])
+  const change = (next: string) => {
+    setValue(next)
+    try { localStorage.setItem(key, next) } catch { /* Keep the current edit in memory. */ }
+  }
+  return { value, change, amount: Number(value) > 0 ? Number(value) : null }
+}
+
+export function TradeCapital({ capital, net }: { capital: ReturnType<typeof useTradeCapital>; net: number }) {
+  return <div className="rounded-xl border bg-card p-4 space-y-1">
+    <label className="text-xs text-muted-foreground" htmlFor="journal-capital">Trade capital (₹) · this device</label>
+    <input id="journal-capital" className="w-full rounded border bg-background p-1 text-sm" type="number" min="0.01" max="1000000000000" step="0.01" placeholder="Set capital" value={capital.value}
+      onChange={e => { if (e.target.validity.valid) capital.change(e.target.value) }} />
+    <p className="text-sm">Total ROI <b>{roi(net, capital.amount)}</b></p>
+  </div>
+}
+
+export function TodayCard({ data, label }: { data: ReportData; label: string }) {
+  return <div className="rounded-xl border bg-card p-4 flex flex-col items-start gap-1 min-w-0">
+    <span className="text-sm text-muted-foreground">Today’s P&L · IST</span>
+    <strong className={'text-xl break-all ' + (data.todayNet < 0 ? 'text-red-500' : 'text-emerald-500')}>{rupees(data.todayNet)}</strong>
+    <ShareCard data={data} label={label}/>
+  </div>
+}

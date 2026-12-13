@@ -1,5 +1,6 @@
 'use client'
 
+import MarketEvents from "./market-events"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
 import { Badge } from "@/components/ui/badge"
@@ -410,6 +411,7 @@ export default function CalendarPage() {
           </div>
         </div>
 
+        {viewMode !== 'events' && <>
         {/* Filters */}
         <div className="flex items-center space-x-4 mb-6">
           <div className="relative flex-1 max-w-md">
@@ -510,6 +512,7 @@ export default function CalendarPage() {
           </Card>
         </div>
 
+        </>}
         {/* Main Content */}
         {viewMode === 'calendar' ? (
           <div className="h-[600px]">
@@ -556,13 +559,7 @@ export default function CalendarPage() {
             )}
           </div>
         ) : (
-          <div className="space-y-4">
-            <div className="text-center py-12">
-              <Bell className="w-12 h-12 text-muted-foreground mx-auto mb-4" />
-              <h3 className="text-lg font-semibold text-foreground mb-2">Events Coming Soon</h3>
-              <p className="text-muted-foreground">Economic events and market announcements will be displayed here</p>
-            </div>
-          </div>
+          <MarketEvents />
         )}
 
         {/* Add Event Modal */}

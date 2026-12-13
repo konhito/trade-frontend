@@ -45,6 +45,7 @@ export function DashboardLayout({ children }: DashboardLayoutProps) {
   const { isAuthenticated, isLoading, user, logout } = useAuth();
   const router = useRouter();
   const pathname = usePathname();
+  const overview = pathname === "/dashboard";
   const [activeItem, setActiveItem] = useState("dashboard");
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [sidebarCollapsed, setSidebarCollapsed] = useState(true); // Default to collapsed
@@ -253,7 +254,7 @@ export function DashboardLayout({ children }: DashboardLayoutProps) {
   }
 
   return (
-    <div className="flex h-screen bg-background text-foreground">
+    <div className={overview ? "dark flex h-screen bg-[#0c0e14] text-[#e6eaf3]" : "flex h-screen bg-background text-foreground"}>
       {/* Mobile Sidebar Overlay */}
       {sidebarOpen && (
         <div
@@ -277,12 +278,12 @@ export function DashboardLayout({ children }: DashboardLayoutProps) {
       <div
         className={`fixed inset-y-0 left-0 z-50 transform transition-all duration-300 ease-in-out md:fixed ${
           sidebarOpen ? "translate-x-0" : "-translate-x-full md:translate-x-0"
-        } ${sidebarCollapsed ? "md:w-16" : "md:w-64"} w-64 overflow-hidden`}
+        } ${sidebarCollapsed ? "md:w-16" : overview ? "md:w-[216px]" : "md:w-64"} w-64 overflow-hidden`}
       >
         <div
-          className={`h-screen flex flex-col border-r border-sidebar-border/50 transition-all duration-300 backdrop-blur-xl ${sidebarCollapsed ? "md:w-16 w-64" : "w-64"}`}
+          className={`h-screen flex flex-col border-r border-sidebar-border/50 transition-all duration-300 backdrop-blur-xl ${sidebarCollapsed ? "md:w-16 w-64" : overview ? "w-64 md:w-[216px]" : "w-64"}`}
           style={{
-            backgroundColor:
+            backgroundColor: overview ? "#151820" :
               effectiveTheme === "dark"
                 ? "rgba(15, 23, 42, 0.85)"
                 : "rgba(255, 255, 255, 0.85)",
@@ -292,19 +293,19 @@ export function DashboardLayout({ children }: DashboardLayoutProps) {
         >
           {/* Logo Section */}
           <div
-            className={`border-b border-sidebar-border ${sidebarCollapsed ? "md:p-2" : "p-4 md:p-6"} p-4`}
+            className={`border-b border-sidebar-border ${sidebarCollapsed ? "md:p-2" : overview ? "p-4 md:py-5" : "p-4 md:p-6"} p-4`}
           >
             <div
-              className={`cursor-pointer flex items-center gap-1 md:flex-col md:items-center ${sidebarCollapsed ? "" : "md:gap-3"}`}
+              className={`cursor-pointer flex items-center gap-1 ${overview ? "md:flex-row" : "md:flex-col"} md:items-center ${sidebarCollapsed ? "" : "md:gap-3"}`}
               onClick={() => router.push("/")}
             >
               <Logo
-                className={`flex-shrink-0 ${sidebarCollapsed ? "h-14 w-14 md:h-12 md:w-12" : "h-14 w-14 md:h-24 md:w-24"}`}
+                className={`flex-shrink-0 ${overview ? "h-8 w-8" : sidebarCollapsed ? "h-14 w-14 md:h-12 md:w-12" : "h-14 w-14 md:h-24 md:w-24"}`}
               />
               {/* Mobile: Always show title */}
               <h1
                 className={`font-bold whitespace-nowrap tracking-tight leading-tight md:hidden ${
-                  effectiveTheme === "light" ? "text-black" : "text-white"
+                  !overview && effectiveTheme === "light" ? "text-black" : "text-white"
                 } text-base`}
               >
                 MyTradeJournal
@@ -313,7 +314,7 @@ export function DashboardLayout({ children }: DashboardLayoutProps) {
               {!sidebarCollapsed && (
                 <h1
                   className={`hidden md:block text-base font-bold whitespace-nowrap tracking-tight leading-tight ${
-                    effectiveTheme === "light" ? "text-black" : "text-white"
+                    !overview && effectiveTheme === "light" ? "text-black" : "text-white"
                   }`}
                 >
                   MyTradeJournal
@@ -352,14 +353,15 @@ export function DashboardLayout({ children }: DashboardLayoutProps) {
                   key={index}
                   variant="ghost"
                   onMouseEnter={() => handleItemHover(item)}
-                  className={`w-full h-12 min-w-0 ${
+                  aria-current={isActive ? "page" : undefined}
+                  className={`w-full ${overview ? "h-9 text-xs" : "h-12"} min-w-0 ${
                     sidebarCollapsed
                       ? "md:justify-center md:px-0 justify-start px-4"
                       : "justify-start px-4"
                   } ${
                     isActive
-                      ? "bg-sidebar-accent text-sidebar-accent-foreground hover:bg-sidebar-accent/80"
-                      : "text-sidebar-foreground hover:bg-sidebar-accent hover:text-sidebar-accent-foreground"
+                      ? overview ? "bg-[#242b44] text-[#86acff] hover:bg-[#293250]" : "bg-sidebar-accent text-sidebar-accent-foreground hover:bg-sidebar-accent/80"
+                      : overview ? "text-[#a3adc2] hover:bg-[#212735] hover:text-white" : "text-sidebar-foreground hover:bg-sidebar-accent hover:text-sidebar-accent-foreground"
                   }`}
                   onClick={() => handleItemClick(item)}
                   title={sidebarCollapsed ? item.name : undefined}
@@ -528,7 +530,7 @@ export function DashboardLayout({ children }: DashboardLayoutProps) {
       <div
         className="flex-1 flex flex-col overflow-hidden transition-all duration-300"
         style={{
-          marginLeft: isMobile ? 0 : sidebarCollapsed ? "64px" : "256px",
+          marginLeft: isMobile ? 0 : sidebarCollapsed ? "64px" : overview ? "216px" : "256px",
         }}
       >
         {/* Mobile Header with Menu Button */}
@@ -548,20 +550,19 @@ export function DashboardLayout({ children }: DashboardLayoutProps) {
         </div>
 
         {/* Desktop Header with Toggle */}
-        <div className="hidden md:flex items-center bg-card border-b border-border p-4">
+        <div className={overview ? "hidden md:block relative z-10" : "hidden md:flex items-center bg-card border-b border-border p-4"}>
           {sidebarCollapsed && (
             <Button
               variant="ghost"
               size="sm"
               onClick={() => setSidebarCollapsed(false)}
-              className="text-foreground mr-2"
+              aria-label="Expand sidebar"
+              className={overview ? "absolute right-4 top-3 text-white bg-[#242b44]" : "text-foreground mr-2"}
             >
               <Menu className="w-5 h-5" />
             </Button>
           )}
-          <h1 className="text-lg font-semibold text-foreground">
-            My Trade Journal
-          </h1>
+          {!overview && <h1 className="text-lg font-semibold text-foreground">My Trade Journal</h1>}
         </div>
 
         {/* Page Content */}

@@ -1,0 +1,70 @@
+.report {
+  --gap: clamp(10px, 1vw, 18px);
+  --pad: clamp(12px, 1.5vw, 28px);
+  background: #0c0e14;
+  color: #e6eaf3;
+  min-height: 100%;
+  padding: 0 var(--pad) var(--pad);
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap);
+  font: 13px/1.45 system-ui, sans-serif;
+  font-variant-numeric: tabular-nums;
+  container-type: inline-size;
+}
+.report header {
+  margin: 0 calc(-1 * var(--pad)) 4px;
+  padding: 16px var(--pad);
+  background: #151820;
+  border-bottom: 1px solid #292e3d;
+}
+.actions {display:flex; align-items:center; justify-content:space-between; gap:12px; padding-right:40px}
+.report h1 {font-size: 18px; font-weight: 700; margin: 0 0 3px}
+.report p, .report small {color: #9aa4b9; font-size: 11px; margin: 0}
+.report b {padding: 0 6px}
+.report a {color: #b4c4df; text-decoration: none}
+.report a:hover {text-decoration: underline}
+.metrics,.top,.bottom {display: grid; gap: var(--gap)}
+.metrics {grid-template-columns: repeat(5,minmax(0,1fr)); gap: 9px}
+.top {grid-template-columns: repeat(2,minmax(0,1fr))}
+.bottom {grid-template-columns: repeat(3,minmax(0,1fr))}
+.report section {
+  background: #151820;
+  border: 1px solid #292e3d;
+  border-radius: 11px;
+  padding: 19px 16px 12px;
+  min-width: 0;
+}
+.report h2 {
+  font-size: 11px;
+  line-height: 1.4;
+  font-weight: 650;
+  letter-spacing: .075em;
+  text-transform: uppercase;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  color: #b6bfd2;
+  margin: 0 0 18px;
+}
+.report h2 svg {width: 14px; height: 14px; color: #739ff8}
+.metrics section {padding: 12px 10px; display: grid; align-content: start; gap: 5px}
+.metrics h2 {font-size: 9px; margin: 0; color: #a0aabd}
+.metrics strong {font-size: clamp(14px,1.18cqw,20px); overflow-wrap: anywhere}
+.metrics small {font-size: 10px}
+.plot,.ring,.scroll {height: clamp(200px,25vh,330px); min-width: 0}
+.top .plot {height: clamp(238px,31vh,430px)}
+.scroll {overflow: auto; scrollbar-width: thin; scrollbar-color: #404963 transparent}
+.ring {position: relative}
+.ring > div:last-child {position: absolute; inset: 0; display: grid; align-content: center; justify-items: center; pointer-events: none; font-size: 20px}
+@container (max-width: 890px) {
+  .report section {padding: 14px 9px 8px}
+  .bottom {grid-template-columns: repeat(2,minmax(0,1fr))}
+  .bottom section:last-child {grid-column: 1/-1}
+}
+@container (max-width: 660px) {
+  .top,.bottom {grid-template-columns: minmax(0,1fr)}
+  .metrics {grid-template-columns: repeat(2,minmax(0,1fr))}
+  .report header p {line-height: 1.9}
+  .report header a {display: inline-block}
+}

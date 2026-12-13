@@ -35,6 +35,8 @@ import { useAuth } from '@/context/auth-provider'
 import { useData } from '@/context/data-provider'
 import { useEffect } from 'react'
 import { listTrades, createTrade, updateTrade, deleteTrade } from '@/lib/services/trades'
+import { dashboardReport, indiaToday } from '@/lib/dashboard-report'
+import { TodayCard, useTradeCapital, TradeCapital } from '../components/performance-card'
 import FullStatisticsDialog from '../components/statistics/full-statistics-dialog'
 
 export default function TradesPage() {
@@ -373,8 +375,10 @@ export default function TradesPage() {
     return matchesSearch && matchesStatus && matchesStrategy
   })
 
-  const totalPnL = trades.reduce((sum, trade) => sum + trade.pnl, 0)
-  const winRate = trades.filter(trade => trade.pnl > 0).length / trades.length * 100
+  const report = dashboardReport(filteredTrades, [], indiaToday())
+  const capital = useTradeCapital(String(user?.id ?? ''))
+  const totalPnL = report.net
+  const winRate = trades.length ? trades.filter(trade => trade.pnl > 0).length / trades.length * 100 : 0
   const totalTrades = trades.length
   const openTrades = trades.filter(trade => trade.status === 'Open').length
 
@@ -442,8 +446,8 @@ export default function TradesPage() {
       <div className="sticky top-0 z-40 bg-background/95 backdrop-blur-sm border-b border-border p-4 sm:p-6 shadow-sm">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div>
-            <h1 className="text-2xl sm:text-3xl font-bold text-foreground">Trades</h1>
-            <p className="text-sm sm:text-base text-muted-foreground">Manage and track your trading performance</p>
+            <h1 className="text-2xl sm:text-3xl font-bold text-foreground">Manual Trades</h1>
+            <p className="text-sm sm:text-base text-muted-foreground">Manually enter stock trades, buying and selling</p>
           </div>
           <div className="flex items-center space-x-2 sm:space-x-4">
               <FullStatisticsDialog />
@@ -482,7 +486,8 @@ export default function TradesPage() {
       {/* Main Content */}
       <div className="p-2 sm:p-6 space-y-4 sm:space-y-6 pb-20">
         {/* Stats Cards */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-6">
+      <div className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-6 gap-3 sm:gap-4">
+        {loading ? <div role="status">Loading...</div> : <TodayCard data={{ ...report, capital: capital.amount }} label="Trades" />}
         <Card className="bg-card border-border">
           <CardContent className="p-3 sm:p-6">
             <div className="flex items-center justify-between">
@@ -501,6 +506,7 @@ export default function TradesPage() {
           </CardContent>
         </Card>
 
+        <TradeCapital capital={capital} net={report.net} />
         <Card className="bg-card border-border">
           <CardContent className="p-3 sm:p-6">
             <div className="flex items-center justify-between">
@@ -583,6 +589,7 @@ export default function TradesPage() {
                 <SelectItem value="Scalping">Scalping</SelectItem>
                 <SelectItem value="Swing">Swing</SelectItem>
                 <SelectItem value="Directional Strategy">Directional Strategy</SelectItem>
+                <SelectItem value="Non-Directional + Directional">Non-Directional + Directional</SelectItem>
                 <SelectItem value="Others">Others</SelectItem>
               </SelectContent>
             </Select>
@@ -892,6 +899,7 @@ export default function TradesPage() {
                       <SelectContent>
                         <SelectItem value="Non-Directional">Non-Directional</SelectItem>
                         <SelectItem value="Directional Strategy">Directional Strategy</SelectItem>
+                <SelectItem value="Non-Directional + Directional">Non-Directional + Directional</SelectItem>
                         <SelectItem value="Reversal">Reversal</SelectItem>
                         <SelectItem value="Scalping">Scalping</SelectItem>
                         <SelectItem value="Swing">Swing</SelectItem>

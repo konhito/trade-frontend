@@ -167,6 +167,13 @@ export async function updateStrategy(body: { id: string } & Record<string, any>)
   return result
 }
 
+export async function saveStrategyCapital(id: string, capital: number | null) {
+  await apiFetch(`/strategies/${encodeURIComponent(id)}/capital`, {
+    method: 'PUT', body: { capital }, token: getAuthToken(),
+  })
+  clearStrategiesCache()
+}
+
 export async function getStrategy(id: string) {
   const token = getAuthToken()
   return apiFetch<{ strategy: any }>(`/strategies/${id}`, { token })

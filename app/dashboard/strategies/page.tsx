@@ -40,6 +40,9 @@ import { useAuth } from '@/context/auth-provider'
 import { toast } from 'sonner'
 import { motion } from 'framer-motion'
 import { listStrategies, getStrategy, createStrategy as createStrategyApi, updateStrategy as updateStrategyApi, deleteStrategy as deleteStrategyApi } from '@/lib/services/strategies'
+import { dashboardReport, indiaToday, roi } from '@/lib/dashboard-report'
+import { TodayCard, rupees } from '../components/performance-card'
+import { Comparison, StrategyCapital } from './comparison'
 import FullStatisticsDialog from '../components/statistics/full-statistics-dialog'
 
 export default function StrategiesPage() {
@@ -63,7 +66,7 @@ export default function StrategiesPage() {
   const [refreshing, setRefreshing] = useState(false)
   const [initialLoad, setInitialLoad] = useState(true)
 
-  const categories = ['All', 'Breakout', 'Trend', 'Mean Reversion', 'Scalping', 'Swing', 'Directional Strategy', 'Non-Directional Strategy', 'Reversal']
+  const categories = ['All', 'Breakout', 'Trend', 'Mean Reversion', 'Scalping', 'Swing', 'Directional Strategy', 'Non-Directional Strategy', 'Non-Directional + Directional', 'Reversal']
 
   // API functions with silent loading for subsequent calls
   const fetchStrategies = useCallback(async (silent = false, forceRefresh = false) => {
@@ -202,22 +205,11 @@ export default function StrategiesPage() {
     }
   }, [selectedCategory, searchTerm, fetchStrategies, initialLoad, authLoading])
 
-  // Helper function to calculate strategy P&L
-  const calculateStrategyPnL = useCallback((strategy: any) => {
-    if (!strategy.historicalData?.entries || strategy.historicalData.entries.length === 0) {
-      return 0
-    }
-    const entries = strategy.historicalData.entries.filter((entry: any) => entry[performanceSeries] !== '' && entry[performanceSeries] != null)
-    const parseNum = (v: any) => {
-      if (typeof v === 'number' && Number.isFinite(v)) return v
-      const n = Number(String(v).replace(/[^0-9.+-]/g, ''))
-      return Number.isFinite(n) ? n : 0
-    }
-    const liveValues: number[] = entries.map((e: any) => parseNum(e[performanceSeries]))
-    return liveValues.reduce((sum, v) => sum + v, 0)
-  }, [performanceSeries])
-
-  const filteredStrategies = strategies.filter(strategy => {
+  const today = indiaToday()
+  const reports = useMemo(() => strategies.map(strategy => ({
+    ...strategy, report: dashboardReport([], [strategy], today, performanceSeries)
+  })), [strategies, today, performanceSeries])
+  const filteredStrategies = reports.filter(strategy => {
     const matchesSearch = strategy.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
                          (strategy.description && strategy.description.toLowerCase().includes(searchTerm.toLowerCase()))
     const matchesCategory = selectedCategory === 'All' || strategy.category === selectedCategory
@@ -228,7 +220,7 @@ export default function StrategiesPage() {
       (statusFilter === 'Pause' && !strategy.isActive)
     
     // Performance filter (Profit/Loss)
-    const strategyPnL = calculateStrategyPnL(strategy)
+    const strategyPnL = strategy.report.net
     const matchesPerformance = performanceFilter === 'All' ||
       (performanceFilter === 'Profit' && strategyPnL > 0) ||
       (performanceFilter === 'Loss' && strategyPnL < 0)
@@ -236,18 +228,11 @@ export default function StrategiesPage() {
     return matchesSearch && matchesCategory && matchesStatus && matchesPerformance
   })
 
-  // Calculate total PnL for all strategies
-  const totalStrategiesPnL = useMemo(() => {
-    return strategies.reduce((sum, s) => {
-      const pnl = calculateStrategyPnL(s)
-      return sum + pnl
-    }, 0)
-  }, [strategies, calculateStrategyPnL])
+  const summary = dashboardReport([], filteredStrategies, today, performanceSeries)
+  const totalStrategiesPnL = summary.net
 
   // Calculate active strategies count
-  const activeStrategiesCount = useMemo(() => {
-    return strategies.filter(s => s.isActive).length
-  }, [strategies])
+  const activeStrategiesCount = filteredStrategies.filter(s => s.isActive).length
 
   const getCategoryColor = (category: string) => {
     switch (category) {
@@ -269,8 +254,8 @@ export default function StrategiesPage() {
         {/* Header Section */}
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-4 sm:mb-6">
           <div>
-            <h1 className="text-2xl font-bold text-foreground">Trading Strategies</h1>
-            <p className="text-muted-foreground">Manage and track your trading strategies</p>
+            <h1 className="text-2xl font-bold text-foreground">My Strategies</h1>
+            <p className="text-muted-foreground">Manage algo and personal strategies, Live vs Backtest</p>
           </div>
           <div className="flex gap-2">
             <FullStatisticsDialog />
@@ -373,17 +358,16 @@ export default function StrategiesPage() {
         </div>
 
         {/* Stats Cards */}
-        <div className="grid grid-cols-2 sm:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4 mb-4 sm:mb-6">
+        <div className="grid grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 gap-3 mb-6">
+          {loading ? <Skeleton className="h-28" /> : <TodayCard data={summary} label={performanceSeries === 'live' ? 'Strategies / Live' : 'Strategies / Backtest'} />}
           <Card className="bg-card border-border">
             <CardContent className="p-4">
               <div className="text-sm text-muted-foreground">Total Strategies PnL</div>
               {loading ? (
                 <Skeleton className="h-8 w-16 mt-2" />
               ) : (
-                <div className={`text-2xl font-bold ${totalStrategiesPnL >= 0 ? 'text-green-500' : 'text-red-500'}`}>
-                  {totalStrategiesPnL >= 0 
-                    ? `+₹${Math.abs(totalStrategiesPnL).toLocaleString('en-IN', { minimumFractionDigits: 0, maximumFractionDigits: 0 })}`
-                    : `-₹${Math.abs(totalStrategiesPnL).toLocaleString('en-IN', { minimumFractionDigits: 0, maximumFractionDigits: 0 })}`}
+                <div className={`break-all text-xl font-bold ${totalStrategiesPnL >= 0 ? 'text-green-500' : 'text-red-500'}`}>
+                  {totalStrategiesPnL > 0 ? '+' : ''}{rupees(totalStrategiesPnL)}
                 </div>
               )}
               <div className="text-xs text-muted-foreground mt-1">
@@ -391,14 +375,19 @@ export default function StrategiesPage() {
               </div>
             </CardContent>
           </Card>
+          <Card className="p-4">
+            <div className="text-sm text-muted-foreground">Total ROI</div>
+            <strong className="text-2xl">{roi(summary.net, summary.capital)}</strong>
+            <p className="text-xs text-muted-foreground mt-1">{summary.capital ? 'Capital ' + rupees(summary.capital) : 'Set capital on each strategy'}</p>
+          </Card>
           <Card className="bg-card border-border">
             <CardContent className="p-4">
               <div className="text-sm text-muted-foreground">Total Strategies</div>
               {loading ? (
                 <Skeleton className="h-8 w-16 mt-2" />
               ) : (
-                <div className={`text-2xl font-bold ${strategies.length > 0 ? 'text-green-500' : 'text-foreground'}`}>
-                  {strategies.length}
+                <div className={`text-2xl font-bold ${filteredStrategies.length > 0 ? 'text-green-500' : 'text-foreground'}`}>
+                  {filteredStrategies.length}
                 </div>
               )}
             </CardContent>
@@ -415,23 +404,24 @@ export default function StrategiesPage() {
           </Card>
           <Card className="bg-card border-border">
             <CardContent className="p-4">
-              <div className="text-sm text-muted-foreground">Avg Win Rate (All Strategies)</div>
+              <div className="text-sm text-muted-foreground">Avg Daily Win Rate</div>
               {loading ? (
                 <Skeleton className="h-8 w-16 mt-2" />
               ) : (
                 <div className="text-2xl font-bold text-foreground">
-                  {strategies.length > 0 ? 
-                    (strategies.reduce((sum, s) => sum + (s.winRate || 0), 0) / strategies.length).toFixed(1) + '%' : 
+                  {filteredStrategies.length > 0 ?
+                    (filteredStrategies.reduce((sum, s) => sum + (s.report.rate || 0), 0) / filteredStrategies.length).toFixed(1) + '%' :
                     '0%'}
                 </div>
               )}
               <div className="text-xs text-muted-foreground mt-1">
-                {strategies.length} strategies
+                {filteredStrategies.length} strategies
               </div>
             </CardContent>
           </Card>
         </div>
 
+        {!loading && <Comparison key={performanceSeries + selectedCategory + searchTerm + statusFilter + performanceFilter} items={filteredStrategies} series={performanceSeries} />}
         {/* Strategies Grid */}
         {loading ? (
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
@@ -496,26 +486,10 @@ export default function StrategiesPage() {
             transition={{ duration: 0.3 }}
           >
             {filteredStrategies.map((strategy, index) => {
-              // Calculate strategy performance for color coding
-              const calculatePerformance = () => {
-                if (!strategy.historicalData?.entries || strategy.historicalData.entries.length === 0) {
-                  return { totalPnL: 0, avgDailyPnL: 0, hasData: false }
-                }
-                
-                const entries = strategy.historicalData.entries.filter((entry: any) => entry[performanceSeries] !== '' && entry[performanceSeries] != null)
-                const parseNum = (v: any) => {
-                  if (typeof v === 'number' && Number.isFinite(v)) return v
-                  const n = Number(String(v).replace(/[^0-9.+-]/g, ''))
-                  return Number.isFinite(n) ? n : 0
-                }
-                const liveValues: number[] = entries.map((e: any) => parseNum(e[performanceSeries]))
-                const totalPnL = liveValues.reduce((sum, v) => sum + v, 0)
-                const avgDailyPnL = liveValues.length > 0 ? totalPnL / liveValues.length : 0
-                
-                return { totalPnL, avgDailyPnL, hasData: entries.length > 0 }
+              const performance = {
+                totalPnL: strategy.report.net, avgDailyPnL: strategy.report.average,
+                hasData: strategy.report.curve.length > 0,
               }
-              
-              const performance = calculatePerformance()
               const isProfitable = performance.totalPnL > 0
               const isModerateProfit = performance.totalPnL > 0 && performance.totalPnL < 1000
               const isHighProfit = performance.totalPnL >= 1000
@@ -633,7 +607,10 @@ export default function StrategiesPage() {
                       </div>
                     </div>
                   )}
-                  
+                  <StrategyCapital key={strategy.id + ':' + strategy.report.capital} item={strategy} saved={amount => {
+                    setStrategies(prev => prev.map(s => s.id === strategy.id
+                      ? { ...s, historicalData: { entries: [], ...s.historicalData, capital: amount } } : s))
+                  }} />
                   {/* Calculate metrics from historical data */}
                   {(() => {
                     // Parse historicalData - it might be a JSON string
@@ -1089,6 +1066,7 @@ function AddStrategyModal({
               <option value="Swing">Swing</option>
               <option value="Directional Strategy">Directional Strategy</option>
               <option value="Non-Directional Strategy">Non-Directional Strategy</option>
+              <option value="Non-Directional + Directional">Non-Directional + Directional</option>
               <option value="Reversal">Reversal</option>
             </select>
           </div>

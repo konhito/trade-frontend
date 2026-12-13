@@ -317,7 +317,7 @@ export const defaultLayouts: PrismaDashboardLayout = {
 
 // Combined Context Type
 interface DataContextType {
-  refreshTrades: () => Promise<void>
+  refreshTrades: (forceRefresh?: boolean) => Promise<void>
   isPlusUser: () => boolean
   isLoading: boolean
   isMobile: boolean
