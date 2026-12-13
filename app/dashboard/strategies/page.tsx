@@ -206,9 +206,17 @@ export default function StrategiesPage() {
   }, [selectedCategory, searchTerm, fetchStrategies, initialLoad, authLoading])
 
   const today = indiaToday()
-  const reports = useMemo(() => strategies.map(strategy => ({
-    ...strategy, report: dashboardReport([], [strategy], today, performanceSeries)
-  })), [strategies, today, performanceSeries])
+  const reports = useMemo(() => strategies.map(strategy => {
+    let historicalData = strategy.historicalData
+    if (typeof historicalData === 'string') {
+      try {
+        historicalData = JSON.parse(historicalData)
+      } catch {
+        // Keep malformed history intact and prevent replacing it in Add Data.
+      }
+    }
+    return { ...strategy, historicalData, report: dashboardReport([], [strategy], today, performanceSeries) }
+  }), [strategies, today, performanceSeries])
   const filteredStrategies = reports.filter(strategy => {
     const matchesSearch = strategy.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
                          (strategy.description && strategy.description.toLowerCase().includes(searchTerm.toLowerCase()))
@@ -258,7 +266,7 @@ export default function StrategiesPage() {
             <p className="text-muted-foreground">Manage algo and personal strategies, Live vs Backtest</p>
           </div>
           <div className="flex gap-2">
-            <FullStatisticsDialog />
+            <FullStatisticsDialog series={performanceSeries} />
             <Button 
               className="bg-primary hover:bg-primary/90 text-primary-foreground"
               onClick={() => setShowAddModal(true)}
@@ -613,47 +621,10 @@ export default function StrategiesPage() {
                   }} />
                   {/* Calculate metrics from historical data */}
                   {(() => {
-                    // Parse historicalData - it might be a JSON string
-                    let parsedHistoricalData = strategy.historicalData
-                    if (typeof parsedHistoricalData === 'string') {
-                      try {
-                        parsedHistoricalData = JSON.parse(parsedHistoricalData)
-                      } catch (e) {
-                        parsedHistoricalData = null
-                      }
-                    }
-                    
-                    // Calculate from historical data if available
-                    let tradesFromHistorical = 0
-                    let winRateFromHistorical = 0
-                    let profitFactorFromHistorical = 0
-                    
-                    if (parsedHistoricalData && parsedHistoricalData.entries && Array.isArray(parsedHistoricalData.entries)) {
-                      const entries = parsedHistoricalData.entries.filter((entry: any) => entry[performanceSeries] !== '' && entry[performanceSeries] != null)
-                      tradesFromHistorical = entries.length
-                      
-                      if (tradesFromHistorical > 0) {
-                        // Calculate win rate from live P&L entries (count positive entries)
-                        const liveEntries = entries.map((e: any) => {
-                          const liveValue = parseFloat(String(e[performanceSeries] || '0')) || 0
-                          return liveValue
-                        })
-                        
-                        const winningEntries = liveEntries.filter((pnl: number) => pnl > 0).length
-                        winRateFromHistorical = (winningEntries / tradesFromHistorical) * 100
-                        
-                        // Calculate profit factor from live data
-                        const totalProfit = liveEntries.filter((pnl: number) => pnl > 0).reduce((sum: number, pnl: number) => sum + pnl, 0)
-                        const totalLoss = Math.abs(liveEntries.filter((pnl: number) => pnl < 0).reduce((sum: number, pnl: number) => sum + pnl, 0))
-                        profitFactorFromHistorical = totalLoss > 0 ? totalProfit / totalLoss : (totalProfit > 0 ? 999 : 0)
-                      }
-                    }
-                    
-                    // Use historical data if available, otherwise fall back to strategy stats from trades
-                    const hasHistory = Array.isArray(parsedHistoricalData?.entries)
-                    const displayTrades = hasHistory ? tradesFromHistorical : (performanceSeries === 'live' ? strategy.totalTrades || 0 : 0)
-                    const displayWinRate = hasHistory ? winRateFromHistorical : (performanceSeries === 'live' ? strategy.winRate || 0 : 0)
-                    const displayProfitFactor = hasHistory ? profitFactorFromHistorical : (performanceSeries === 'live' ? strategy.profitFactor || 0 : 0)
+                    const hasHistory = Array.isArray(strategy.historicalData?.entries)
+                    const displayTrades = hasHistory ? strategy.report.curve.length : (performanceSeries === 'live' ? strategy.totalTrades || 0 : 0)
+                    const displayWinRate = hasHistory ? strategy.report.rate : (performanceSeries === 'live' ? strategy.winRate || 0 : 0)
+                    const displayProfitFactor = hasHistory ? strategy.report.factor : (performanceSeries === 'live' ? strategy.profitFactor || 0 : 0)
                     
                     return (
                       <>
@@ -661,17 +632,18 @@ export default function StrategiesPage() {
                         <div className="grid grid-cols-2 gap-3 mb-4">
                           <div className="text-center rounded-lg p-3 bg-muted transition-colors">
                             <div className={`text-2xl font-bold ${
+                              displayWinRate == null ? 'text-muted-foreground' :
                               displayWinRate >= 60 ? 'text-green-600' :
                               displayWinRate >= 40 ? 'text-yellow-500' :
                               'text-red-600'
                             }`}>
-                              {displayWinRate.toFixed(1)}%
+                              {displayWinRate == null ? '\u2014' : displayWinRate.toFixed(1) + '%'}
                             </div>
                             <div className="text-xs text-muted-foreground">Strategy Win Rate</div>
                           </div>
                           <div className="text-center rounded-lg p-3 bg-muted transition-colors">
                             <div className="text-2xl font-bold text-foreground">
-                              {displayProfitFactor.toFixed(2)}
+                              {displayProfitFactor == null ? '\u2014' : displayProfitFactor === Infinity ? '\u221e' : displayProfitFactor.toFixed(2)}
                             </div>
                             <div className="text-xs text-muted-foreground">Profit Factor</div>
                           </div>
@@ -721,7 +693,15 @@ export default function StrategiesPage() {
                       size="sm" 
                       variant="outline" 
                       className="w-full border-input text-muted-foreground hover:bg-accent hover:text-foreground"
-                      onClick={() => { setImportingStrategy(strategy); setShowImportModal(true) }}
+                      onClick={() => {
+                        const history = strategy.historicalData
+                        if (history != null && (typeof history !== 'object' || Array.isArray(history) || (history.entries != null && !Array.isArray(history.entries)))) {
+                          toast.error('Could not read saved history. No data was changed.')
+                          return
+                        }
+                        setImportingStrategy(strategy)
+                        setShowImportModal(true)
+                      }}
                     >
                       <Upload className="w-4 h-4 mr-2" />
                       Add Data
@@ -879,6 +859,7 @@ export default function StrategiesPage() {
         {/* Strategy Analytics Modal */}
         {analyticsStrategy && (
           <StrategyAnalyticsModal
+            series={performanceSeries}
             open={showAnalyticsModal}
             onOpenChange={(open) => { setShowAnalyticsModal(open); if (!open) setAnalyticsStrategy(null) }}
             strategy={analyticsStrategy}
@@ -1194,30 +1175,6 @@ function ImportDataModal({
   const [tableData, setTableData] = useState<any>(null)
   const [saving, setSaving] = useState(false)
 
-  // Load existing data when modal opens
-  useEffect(() => {
-    if (open) {
-      if (strategy?.historicalData) {
-        setTableData(strategy.historicalData)
-      } else {
-        // Initialize with empty structure if no existing data
-        setTableData({
-          title: strategy?.name || 'Historical Backtest vs Live Data',
-          entries: [],
-          total: { live: 0, backtest: 0 }
-        })
-      }
-    } else {
-      // Reset when modal closes
-      setTableData(null)
-    }
-  }, [open, strategy])
-
-  const handleTableDataChange = (data: any) => {
-    console.log('[ImportDataModal] Data changed:', data)
-    setTableData(data)
-  }
-
   const handleSave = async () => {
     console.log('[ImportDataModal] handleSave called, tableData:', tableData)
     
@@ -1260,15 +1217,15 @@ function ImportDataModal({
             Historical Backtest vs Live Data - {strategy?.name}
           </DialogTitle>
           <p className="text-sm text-muted-foreground">
-            Add and edit backtest vs live comparison data
+            Add new rows or show saved history to edit it.
           </p>
         </DialogHeader>
 
         <div className="space-y-4 mt-4">
           {/* Interactive Table View - Always show */}
           <HistoricalDataTable 
-            data={tableData || strategy?.historicalData} 
-            onDataChange={handleTableDataChange}
+            data={strategy?.historicalData}
+            onDataChange={setTableData}
             strategyName={strategy?.name}
           />
         </div>

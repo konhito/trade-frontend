@@ -4,13 +4,14 @@ import { useEffect, useState } from 'react'
 import { Camera, Download, Share2 } from 'lucide-react'
 import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog'
 import { Button } from '@/components/ui/button'
+import { Checkbox } from '@/components/ui/checkbox'
 import { roi, type dashboardReport } from '@/lib/dashboard-report'
 
 export type ReportData = ReturnType<typeof dashboardReport>
 export const rupees = (n: number) => n.toLocaleString('en-IN', { style: 'currency', currency: 'INR' })
 const shade = (n: number) => n < 0 ? '#ff796b' : n > 0 ? '#42d6a1' : '#d3d9e5'
 
-async function drawCard(data: ReportData, label: string, capital: number | null) {
+async function drawCard(data: ReportData, label: string, capital: number | null, showCapital = true) {
   const logo = new Image()
   logo.src = '/logo2.png'
   await logo.decode()
@@ -49,27 +50,41 @@ async function drawCard(data: ReportData, label: string, capital: number | null)
   text('Cumulative P&L  ·  ' + (data.curve[0]?.name ?? data.today) + ' – ' + data.today, 680, 545, 22)
   ctx.fillStyle = '#28313d'
   ctx.fillRect(64, 581, 1312, 2)
-  const stats = [['TOTAL P&L', rupees(data.net)], ['CAPITAL', capital ? rupees(capital) : '—'], ['TOTAL ROI', roi(data.net, capital)], ['WIN RATE · DAYS', data.rate == null ? '—' : data.rate.toFixed(1) + '%']]
+  const stats = [
+    ['TOTAL P&L', rupees(data.net)],
+    ...(showCapital ? [['CAPITAL', capital ? rupees(capital) : '—']] : []),
+    ['TOTAL ROI', roi(data.net, capital)],
+    ['WIN RATE · DAYS', data.rate == null ? '—' : data.rate.toFixed(1) + '%'],
+  ]
+  const step = stats.length === 3 ? 450 : 336
+  const max = stats.length === 3 ? 410 : 315
   stats.forEach(([key, value], i) => {
-    text(key, 64 + i * 336, 639, 21)
-    text(value, 64 + i * 336, 701, 38, 'white', 315)
+    text(key, 64 + i * step, 639, 21)
+    text(value, 64 + i * step, 701, 38, 'white', max)
   })
   return canvas.toDataURL('image/png')
 }
 
 export function ShareCard({ data, label }: { data: ReportData; label: string }) {
+  const [open, setOpen] = useState(false)
+  const [showCapital, setShowCapital] = useState(true)
   const [image, setImage] = useState('')
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
   const filename = 'MyTradeJournal-' + data.today + '.png'
-  async function preview() {
+  useEffect(() => {
+    if (!open) return
+    let active = true
     setBusy(true)
     setError('')
-    try { setImage(await drawCard(data, label, data.capital)) }
-    catch { setError('Could not create the card. Please retry.') }
-    finally { setBusy(false) }
-  }
+    drawCard(data, label, data.capital, showCapital)
+      .then(url => { if (active) setImage(url) })
+      .catch(() => { if (active) setError('Could not create the card. Please retry.') })
+      .finally(() => { if (active) setBusy(false) })
+    return () => { active = false }
+  }, [open, showCapital, data, label])
   async function share() {
+    if (!image) return
     try {
       const blob = await (await fetch(image)).blob()
       const file = new File([blob], filename, { type: 'image/png' })
@@ -79,17 +94,29 @@ export function ShareCard({ data, label }: { data: ReportData; label: string }) 
     }
   }
   return <>
-    <Button type="button" variant="outline" size="sm" className="gap-1 px-2 text-xs" disabled={busy} onClick={preview}>
-      <Camera size={16}/>{busy ? 'Preparing…' : 'Share today'}
+    <Button type="button" variant="outline" size="sm" className="gap-1 px-2 text-xs" disabled={busy && !open} onClick={() => setOpen(true)}>
+      <Camera size={16}/>Share today
     </Button>
-    {!image && error && <span role="alert">{error}</span>}
-    <Dialog open={!!image} onOpenChange={open => { if (!open) { setImage(''); setError('') } }}>
+    <Dialog open={open} onOpenChange={next => { setOpen(next); if (!next) { setImage(''); setError('') } }}>
       <DialogContent className="max-w-3xl">
         <DialogTitle>Today’s performance</DialogTitle>
-        {image && <img className="rounded-xl w-full" src={image} alt={label + ' today ' + rupees(data.todayNet)}/>}
-        <div className="flex flex-wrap justify-end gap-2">
-          {typeof navigator !== 'undefined' && !!navigator.share && <Button variant="outline" onClick={share}><Share2 size={16} className="mr-2"/>Share</Button>}
-          <Button asChild><a href={image} download={filename}><Download size={16} className="mr-2"/>Download PNG</a></Button>
+        {image ? <img className="rounded-xl w-full" src={image} alt={label + ' today ' + rupees(data.todayNet)}/>
+          : !error && <p role="status" className="py-12 text-center text-sm text-muted-foreground">Preparing card…</p>}
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <label className="flex items-center gap-2 text-sm cursor-pointer select-none">
+            <Checkbox checked={showCapital} onCheckedChange={checked => setShowCapital(checked === true)} />
+            <span>Show capital</span>
+          </label>
+          <div className="flex flex-wrap justify-end gap-2">
+            {typeof navigator !== 'undefined' && !!navigator.share && (
+              <Button variant="outline" disabled={!image || busy} onClick={share}><Share2 size={16} className="mr-2"/>Share</Button>
+            )}
+            {image ? (
+              <Button asChild><a href={image} download={filename}><Download size={16} className="mr-2"/>Download PNG</a></Button>
+            ) : (
+              <Button disabled><Download size={16} className="mr-2"/>Download PNG</Button>
+            )}
+          </div>
         </div>
         {error && <p role="alert">{error}</p>}
       </DialogContent>

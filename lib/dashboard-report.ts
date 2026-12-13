@@ -12,13 +12,16 @@ export function roi(net: number, capital: number | null) {
 
 export function dashboardReport(trades: Trade[], strategies: Strategy[], today: string, series: 'live' | 'backtest' = 'live') {
   const daily = new Map<string, number>()
+  const tradesByDay = new Map<string, { count: number; fees: number }>()
+  let longs = 0, shorts = 0, duration = 0, timed = 0
+  const accounts = new Set<string>()
   const sources = new Map<string, number>()
   const months = new Map<string, number>()
   const weekdays = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].map(name => ({ name, pnl: 0 }))
   let open = 0, closed = 0, tradeNet = 0, strategyNet = 0, skipped = 0
 
   function add(raw: string, amount: number, source: string) {
-    const date = raw?.slice(0, 10)
+    const date = typeof raw === 'string' ? raw.slice(0, 10) : ''
     if (!date || !/^\d{4}-\d\d-\d\d$/.test(date) || !Number.isFinite(Date.parse(date)) ||
         new Date(date).toISOString().slice(0, 10) !== date || !Number.isFinite(amount)) {
       skipped++
@@ -42,6 +45,19 @@ export function dashboardReport(trades: Trade[], strategies: Strategy[], today: 
     if (add(date, net, trade.symbol || 'Other trades')) {
       tradeNet += Math.round(net * 100)
       closed++
+      const key = date.slice(0, 10)
+      const day = tradesByDay.get(key) ?? { count: 0, fees: 0 }
+      day.count++
+      day.fees += Math.round((trade.commission ?? 0) * 100)
+      tradesByDay.set(key, day)
+      if (trade.accountNumber) accounts.add(trade.accountNumber)
+      if (trade.direction?.toLowerCase() === 'long') longs++
+      if (trade.direction?.toLowerCase() === 'short') shorts++
+      const elapsed = Date.parse(trade.exitDate ?? '') - Date.parse(trade.entryDate ?? '')
+      if (Number.isFinite(elapsed) && elapsed >= 0) {
+        duration += elapsed / 86400000
+        timed++
+      }
     }
   }
   let capital = 0, funded = 0
@@ -58,8 +74,9 @@ export function dashboardReport(trades: Trade[], strategies: Strategy[], today: 
     for (const entry of history.entries) {
       const raw = String(entry?.[series] ?? '').trim()
       if (!raw) continue
-      const value = Number(raw.replace(/[₹,\s]/g, ''))
-      if (add(entry.date, value, 'Strategy · ' + strategy.name)) strategyNet += Math.round(value * 100)
+      const cleaned = raw.replace(/[\u20b9,\s]/g, '')
+      const value = cleaned ? Number(cleaned) : NaN
+      if (add(entry.date, value, 'Strategy \u00b7 ' + strategy.name)) strategyNet += Math.round(value * 100)
     }
   }
 
@@ -74,13 +91,15 @@ export function dashboardReport(trades: Trade[], strategies: Strategy[], today: 
     const month = date.slice(0, 7)
     months.set(month, (months.get(month) ?? 0) + amount)
     weekdays[new Date(date).getUTCDay()].pnl += amount
-    return { name: date, pnl: amount / 100, balance: net / 100 }
+    const journal = tradesByDay.get(date)
+    return { trades: journal?.count ?? 0, fees: (journal?.fees ?? 0) / 100, name: date, pnl: amount / 100, balance: net / 100 }
   })
   const count = curve.length
   const average = count ? net / 100 / count : 0
   const deviation = count > 1 ? Math.sqrt(curve.reduce((sum, day) => sum + (day.pnl - average) ** 2, 0) / (count - 1)) : 0
   const rows = (map: Map<string, number>) => [...map].map(([name, value]) => ({ name, pnl: value / 100 }))
   return {
+    longs, shorts, accounts, averageDuration: timed ? duration / timed : null,
     today, todayNet: (daily.get(today) ?? 0) / 100,
     capital: funded && funded === strategies.length ? capital / 100 : null,
     closed, open, skipped, tradeNet: tradeNet / 100, strategyNet: strategyNet / 100,

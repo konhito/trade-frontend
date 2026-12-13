@@ -46,240 +46,82 @@ interface HistoricalDataTableProps {
   strategyName?: string;
 }
 
+const emptyEntry: Entry = {
+  date: "", day: "", live: "", backtest: "", lotSize: "", deployedCapital: "", note: "",
+};
+
+function dateFields(date: Date) {
+  return { date: format(date, "yyyy-MM-dd"), day: format(date, "EEE").toUpperCase() };
+}
+
+function totals(entries: Entry[]) {
+  const sum = (field: "live" | "backtest" | "lotSize") =>
+    entries.reduce((total, entry) => total + (parseFloat(entry[field]) || 0), 0);
+  return { live: sum("live"), backtest: sum("backtest"), lotSize: sum("lotSize") };
+}
+
 export function HistoricalDataTable({
   data: initialData,
   onDataChange,
   strategyName,
 }: HistoricalDataTableProps) {
-  const [data, setData] = useState<HistoricalData | null>(null);
-  const [initialized, setInitialized] = useState(false);
+  const savedCount = initialData?.entries?.length ?? 0;
+  const [showHistory, setShowHistory] = useState(false);
   const [openDatePicker, setOpenDatePicker] = useState<number | null>(null);
-
-  // Initialize with either database data or empty state
-  useEffect(() => {
-    if (!initialized) {
-      let newData: HistoricalData;
-
-      if (
-        initialData &&
-        initialData.entries &&
-        initialData.entries.length > 0
-      ) {
-        // Use data from database
-        const entries = initialData.entries.map((e: any) => ({
-          date: e.date || "",
-          day: e.day || "",
-          live: String(e.live || ""),
-          backtest: String(e.backtest || ""),
-          lotSize: String(e.lotSize || ""),
-          deployedCapital: String(e.deployedCapital || e.deployedDate || ""), // Migrate from deployedDate if exists
-          note: e.note || "-",
-        }));
-
-        // Recalculate totals from entries
-        const totalLive = entries.reduce(
-          (sum, e) => sum + (parseFloat(e.live) || 0),
-          0,
-        );
-        const totalBacktest = entries.reduce(
-          (sum, e) => sum + (parseFloat(e.backtest) || 0),
-          0,
-        );
-        const totalLotSize = entries.reduce(
-          (sum, e) => sum + (parseFloat(e.lotSize) || 0),
-          0,
-        );
-
-        newData = {
-          title:
-            initialData.title ||
-            strategyName ||
-            "Historical Backtest vs Live Data",
-          entries,
-          total: {
-            live: totalLive,
-            backtest: totalBacktest,
-            lotSize: totalLotSize,
-          },
-        };
-      } else {
-        // Create empty state for new data
-        newData = {
-          title: strategyName || "Historical Backtest vs Live Data",
-          entries: [],
-          total: { live: 0, backtest: 0, lotSize: 0 },
-        };
-      }
-
-      setData(newData);
-      setInitialized(true);
-
-      // Notify parent of initial data
-      if (onDataChange) {
-        onDataChange(newData);
-      }
-    }
-  }, [initialData, strategyName, initialized, onDataChange]);
+  const [title, setTitle] = useState(initialData?.title ?? strategyName ?? "");
+  const [entries, setEntries] = useState<Entry[]>(() => [
+    ...(initialData?.entries ?? []).map((e: any) => ({
+      ...e,
+      date: e.date ?? "",
+      day: e.day ?? "",
+      live: String(e.live ?? ""),
+      backtest: String(e.backtest ?? ""),
+      lotSize: String(e.lotSize ?? ""),
+      deployedCapital: String(e.deployedCapital ?? e.deployedDate ?? ""),
+      note: e.note ?? "",
+    })),
+    { ...emptyEntry },
+  ]);
+  const [historySize, setHistorySize] = useState(savedCount);
+  const start = showHistory ? 0 : historySize;
+  const visible = entries.slice(start);
+  const total = totals(visible);
 
   useEffect(() => {
-    if (onDataChange && data) {
-      onDataChange(data);
-    }
-  }, [data, onDataChange]);
-
-  const addRow = () => {
-    if (!data) return;
-    setData((prev) =>
-      prev
-        ? {
-            ...prev,
-            entries: [
-              ...prev.entries,
-              {
-                date: "",
-                day: "",
-                live: "",
-                backtest: "",
-                lotSize: "",
-                deployedCapital: "",
-                note: "-",
-              },
-            ],
-            total: {
-              live: prev.total.live,
-              backtest: prev.total.backtest,
-              lotSize: prev.total.lotSize,
-            },
-          }
-        : null,
+    const filled = entries.filter((entry, index) =>
+      index < historySize || Object.values(entry).some(value => String(value).trim()),
     );
-  };
+    onDataChange?.({ ...initialData, title, entries: filled, total: totals(filled) });
+  }, [entries, historySize, initialData, onDataChange, title]);
 
   const deleteRow = (index: number) => {
-    if (!data) return;
-    setData((prev) => {
-      if (!prev) return null;
-      const newEntries = prev.entries.filter((_, i) => i !== index);
-      const totalLive = newEntries.reduce(
-        (sum, e) => sum + (parseFloat(e.live) || 0),
-        0,
-      );
-      const totalBacktest = newEntries.reduce(
-        (sum, e) => sum + (parseFloat(e.backtest) || 0),
-        0,
-      );
-      const totalLotSize = newEntries.reduce(
-        (sum, e) => sum + (parseFloat(e.lotSize) || 0),
-        0,
-      );
-      return {
-        ...prev,
-        entries: newEntries,
-        total: {
-          live: totalLive,
-          backtest: totalBacktest,
-          lotSize: totalLotSize,
-        },
-      };
-    });
+    if (index < historySize) setHistorySize(historySize - 1);
+    setEntries(entries.filter((_, i) => i !== index));
   };
 
   const updateEntry = (index: number, field: keyof Entry, value: string) => {
-    if (!data) return;
-    setData((prev) => {
-      if (!prev) return null;
-      const newEntries = [...prev.entries];
-      newEntries[index][field] = value;
-
-      // Recalculate totals
-      const totalLive = newEntries.reduce(
-        (sum, e) => sum + (parseFloat(e.live) || 0),
-        0,
-      );
-      const totalBacktest = newEntries.reduce(
-        (sum, e) => sum + (parseFloat(e.backtest) || 0),
-        0,
-      );
-      const totalLotSize = newEntries.reduce(
-        (sum, e) => sum + (parseFloat(e.lotSize) || 0),
-        0,
-      );
-
-      return {
-        ...prev,
-        entries: newEntries,
-        total: {
-          live: totalLive,
-          backtest: totalBacktest,
-          lotSize: totalLotSize,
-        },
-      };
-    });
+    setEntries(entries.map((entry, i) => i === index ? { ...entry, [field]: value } : entry));
   };
 
-  const handleDateSelect = (date: Date | undefined, rowIndex: number) => {
-    if (!date || !data) return;
-
-    const formattedDate = format(date, "yyyy-MM-dd");
-    const dayName = format(date, "EEE").toUpperCase();
-
-    setData((prev) => {
-      if (!prev) return null;
-      const newEntries = [...prev.entries];
-      newEntries[rowIndex].date = formattedDate;
-      newEntries[rowIndex].day = dayName;
-
-      // Recalculate totals
-      const totalLive = newEntries.reduce(
-        (sum, e) => sum + (parseFloat(e.live) || 0),
-        0,
-      );
-      const totalBacktest = newEntries.reduce(
-        (sum, e) => sum + (parseFloat(e.backtest) || 0),
-        0,
-      );
-      const totalLotSize = newEntries.reduce(
-        (sum, e) => sum + (parseFloat(e.lotSize) || 0),
-        0,
-      );
-
-      return {
-        ...prev,
-        entries: newEntries,
-        total: {
-          live: totalLive,
-          backtest: totalBacktest,
-          lotSize: totalLotSize,
-        },
-      };
-    });
-
+  const handleDateSelect = (date: Date | undefined, index: number) => {
+    if (!date) return;
+    setEntries(entries.map((entry, i) => i === index ? { ...entry, ...dateFields(date) } : entry));
     setOpenDatePicker(null);
   };
 
-  if (!data) {
-    return (
-      <div className="text-center py-8 text-muted-foreground">Loading...</div>
-    );
-  }
-
   return (
     <div className="space-y-4">
-      <div>
-        <label className="text-sm font-medium text-foreground mb-2 block">
+      {historySize > 0 && (
+        <Button variant="outline" aria-expanded={showHistory} onClick={() => setShowHistory(!showHistory)}>
+          {showHistory ? "Hide" : "Show"} history ({historySize})
+        </Button>
+      )}
+      {(showHistory || !historySize) && (
+        <label className="block text-sm font-medium">
           Title
+          <Input value={title} onChange={e => setTitle(e.target.value)} className="bg-background border-input" />
         </label>
-        <Input
-          value={data.title}
-          onChange={(e) => {
-            const newData = { ...data, title: e.target.value };
-            setData(newData);
-            if (onDataChange) onDataChange(newData);
-          }}
-          className="bg-background border-input"
-          placeholder="Enter title for this data"
-        />
-      </div>
+      )}
       <div className="border border-border rounded-lg overflow-hidden">
         <Table>
           <TableHeader>
@@ -308,7 +150,7 @@ export function HistoricalDataTable({
             </TableRow>
           </TableHeader>
           <TableBody>
-            {data.entries.length === 0 ? (
+            {visible.length === 0 ? (
               <TableRow>
                 <TableCell
                   colSpan={9}
@@ -318,7 +160,8 @@ export function HistoricalDataTable({
                 </TableCell>
               </TableRow>
             ) : (
-              data.entries.map((entry, idx) => {
+              visible.map((entry, row) => {
+                const idx = row + start;
                 const liveNum = parseFloat(entry.live) || 0;
                 const backtestNum = parseFloat(entry.backtest) || 0;
 
@@ -331,7 +174,7 @@ export function HistoricalDataTable({
                     className="hover:bg-muted/50 transition-colors"
                   >
                     <TableCell className="text-center font-medium">
-                      {idx + 1}
+                      {row + 1}
                     </TableCell>
                     <TableCell className="p-1">
                       <div className="flex items-center gap-1">
@@ -392,7 +235,6 @@ export function HistoricalDataTable({
                             ? "text-red-600 dark:text-red-400"
                             : "text-foreground"
                         }`}
-                        placeholder="0"
                         type="number"
                       />
                     </TableCell>
@@ -407,7 +249,6 @@ export function HistoricalDataTable({
                             ? "text-red-600 dark:text-red-400"
                             : "text-foreground"
                         }`}
-                        placeholder="0"
                         type="number"
                       />
                     </TableCell>
@@ -418,7 +259,6 @@ export function HistoricalDataTable({
                           updateEntry(idx, "lotSize", e.target.value)
                         }
                         className="h-8 border-input bg-background focus-visible:ring-1 focus-visible:ring-ring text-right"
-                        placeholder="0"
                         type="number"
                       />
                     </TableCell>
@@ -429,7 +269,6 @@ export function HistoricalDataTable({
                           updateEntry(idx, "deployedCapital", e.target.value)
                         }
                         className="h-8 border-input bg-background focus-visible:ring-1 focus-visible:ring-ring text-right"
-                        placeholder="0"
                         type="number"
                         step="0.01"
                       />
@@ -462,31 +301,31 @@ export function HistoricalDataTable({
             {/* Total Row */}
             <TableRow className="font-bold border-t-2 bg-muted/30">
               <TableCell colSpan={3} className="text-lg font-bold">
-                Total
+                {start ? "New rows" : "Total"}
               </TableCell>
               <TableCell
                 className={`text-right text-lg font-bold ${
-                  data.total.live < 0
+                  total.live < 0
                     ? "text-red-600 dark:text-red-400"
-                    : data.total.live > 0
+                    : total.live > 0
                       ? "text-green-600 dark:text-green-400"
                       : "text-foreground"
                 }`}
               >
-                {data.total.live >= 0 ? "+" : ""}
-                {data.total.live.toLocaleString()}
+                {total.live >= 0 ? "+" : ""}
+                {total.live.toLocaleString()}
               </TableCell>
               <TableCell
                 className={`text-right text-lg font-bold ${
-                  data.total.backtest < 0
+                  total.backtest < 0
                     ? "text-red-600 dark:text-red-400"
-                    : data.total.backtest > 0
+                    : total.backtest > 0
                       ? "text-green-600 dark:text-green-400"
                       : "text-foreground"
                 }`}
               >
-                {data.total.backtest >= 0 ? "+" : ""}
-                {data.total.backtest.toLocaleString()}
+                {total.backtest >= 0 ? "+" : ""}
+                {total.backtest.toLocaleString()}
               </TableCell>
               <TableCell className="text-right text-lg font-bold"></TableCell>
               <TableCell></TableCell>
@@ -499,42 +338,12 @@ export function HistoricalDataTable({
       <div className="flex justify-end gap-2">
         <Button
           variant="outline"
-          onClick={() => {
-            if (!data) return;
-            const today = new Date();
-            const formattedDate = format(today, "yyyy-MM-dd");
-            const dayName = format(today, "EEE").toUpperCase();
-
-            setData((prev) =>
-              prev
-                ? {
-                    ...prev,
-                    entries: [
-                      ...prev.entries,
-                      {
-                        date: formattedDate,
-                        day: dayName,
-                        live: "",
-                        backtest: "",
-                        lotSize: "",
-                        deployedCapital: "",
-                        note: "-",
-                      },
-                    ],
-                    total: {
-                      live: prev.total.live,
-                      backtest: prev.total.backtest,
-                      lotSize: prev.total.lotSize,
-                    },
-                  }
-                : null,
-            );
-          }}
+          onClick={() => setEntries([...entries, { ...emptyEntry, ...dateFields(new Date()) }])}
         >
           <Plus className="w-4 h-4 mr-2" />
           Add Today's Row
         </Button>
-        <Button onClick={addRow} className="bg-primary hover:bg-primary/90">
+        <Button onClick={() => setEntries([...entries, { ...emptyEntry }])} className="bg-primary hover:bg-primary/90">
           <Plus className="w-4 h-4 mr-2" />
           Add Row
         </Button>

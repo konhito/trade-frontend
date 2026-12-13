@@ -226,7 +226,6 @@ export default function TradesPage() {
       console.log('Trade created successfully:', data.trade)
       setTrades(prev => [data.trade, ...prev])
       setShowAddModal(false)
-      resetForm()
       // Reload trades locally
       loadTrades()
       // Refresh global trades data for dashboard and other components
@@ -265,10 +264,14 @@ export default function TradesPage() {
     })
   }
 
-  const handleCloseModal = () => {
-    setShowAddModal(false)
+  const openAddTrade = () => {
     resetForm()
     setActiveTab('general')
+    setShowAddModal(true)
+  }
+
+  const handleCloseModal = () => {
+    setShowAddModal(false)
   }
 
   // View trade handler
@@ -471,7 +474,7 @@ export default function TradesPage() {
                 <span className="hidden sm:inline">Export</span>
               </Button>
               <Button 
-                onClick={() => setShowAddModal(true)} 
+                onClick={openAddTrade}
                 className="flex items-center gap-2 bg-primary text-primary-foreground hover:bg-primary/90 text-xs sm:text-sm"
                 size="sm"
               >
@@ -644,7 +647,7 @@ export default function TradesPage() {
                     </p>
                   </div>
                   <div className="flex flex-col sm:flex-row gap-2 justify-center">
-                    <Button onClick={() => setShowAddModal(true)} className="flex items-center gap-2">
+                    <Button onClick={openAddTrade} className="flex items-center gap-2">
                       <Plus className="w-4 h-4" />
                       Add Your First Trade
                     </Button>
