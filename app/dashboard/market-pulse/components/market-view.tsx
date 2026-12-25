@@ -17,6 +17,10 @@ const signalStyle = {
   0: 'bg-indigo-500/15 text-indigo-200',
   '-1': 'bg-rose-500/15 text-rose-200',
 } as const
+type OpeningView =
+  | { state: 'pending' | 'missed'; session: string }
+  | { state: 'captured'; session: string; capturedAt: string; openingGap: number | null; tables: OverviewTable[] }
+type MarketViewSnapshot = { tables: OverviewTable[]; checkedAt: string; opening?: OpeningView }
 
 export function marketViewSignals(tables: OverviewTable[]) {
   const rows = (title: string) => tables.find(table => table.title === title)?.rows ?? []
@@ -66,7 +70,7 @@ export default function MarketView({ backend, token, refresh, interval, onOption
   backend: string; token: string | null; refresh: number; interval: number
   onOptions: () => void; onSnapshot: (tables: OverviewTable[]) => void
 }) {
-  const [snapshot, setSnapshot] = useState<{ tables: OverviewTable[]; checkedAt: string }>()
+  const [snapshot, setSnapshot] = useState<MarketViewSnapshot>()
   const [unavailable, setUnavailable] = useState(false)
   useEffect(() => {
     if (!token) return
@@ -79,10 +83,10 @@ export default function MarketView({ backend, token, refresh, interval, onOption
           signal: AbortSignal.any([controller.signal, AbortSignal.timeout(27_000)]),
         })
         if (!response.ok) throw new Error('Market view unavailable')
-        const latest = await response.json()
+        const latest: MarketViewSnapshot = await response.json()
         if (!controller.signal.aborted) {
           setSnapshot(latest)
-          onSnapshot(latest.tables)
+          onSnapshot(latest.opening?.state === 'captured' ? latest.opening.tables : latest.tables)
           setUnavailable(false)
         }
       } catch {
@@ -95,7 +99,10 @@ export default function MarketView({ backend, token, refresh, interval, onOption
     return () => { controller.abort(); clearTimeout(timer) }
   }, [backend, token, refresh, interval, onSnapshot])
 
-  const { options, signals, positive, negative, mixed, count, mood, sessions } = marketViewSignals(snapshot?.tables ?? [])
+  const opening = snapshot?.opening
+  const locked = opening?.state === 'captured' ? opening : null
+  const { options, signals, positive, negative, mixed, count, mood } = marketViewSignals(locked?.tables ?? snapshot?.tables ?? [])
+  const sessions = snapshot?.tables.find(table => table.title === 'Last three Nifty sessions')?.rows ?? []
   const moodStyle = mood === 'Bullish' ? 'text-emerald-200' : mood === 'Bearish' ? 'text-rose-200' : 'text-indigo-100'
   const styledSignal = (value: number | null) => value === null ? 'bg-slate-800 text-slate-400' : signalStyle[value]
   return <section aria-label="Today's Market View" aria-busy={!snapshot && !unavailable} className="rounded-[0.875rem] border border-indigo-500/35 bg-gradient-to-br from-[#18203a] via-[#111727] to-[#121524] p-3.5 sm:p-4">
@@ -107,7 +114,15 @@ export default function MarketView({ backend, token, refresh, interval, onOption
         <h2 className="mt-2 text-sm font-bold text-white sm:text-base">Today&apos;s Market View — Bullish, Sideways, or Bearish?</h2>
         <p className="mt-1 text-xs text-slate-400">Five signals from options, trend, global cues, oil and institutional flows.</p>
       </div>
-      {snapshot && <span className="rounded-md border border-slate-700 bg-slate-950/40 px-2 py-1 text-[11px] text-slate-300">{time.format(new Date(snapshot.checkedAt))} IST</span>}
+      {snapshot && <div className="flex flex-wrap items-center gap-2 text-[11px]">
+        <span className="rounded-md border border-amber-500/30 bg-amber-500/10 px-2 py-1 font-semibold text-amber-200">
+          {locked ? 'Opening view locked' : opening?.state === 'pending' ? 'Live view · opening capture by 9:30 AM IST'
+            : 'Live view · opening capture unavailable'}
+        </span>
+        <span className="rounded-md border border-slate-700 bg-slate-950/40 px-2 py-1 text-slate-300">
+          {time.format(new Date(locked?.capturedAt ?? snapshot.checkedAt))} IST
+        </span>
+      </div>}
     </div>
     {unavailable && <p role="status" className="mt-2 text-xs text-amber-200">{snapshot ? 'Refresh failed. Showing the last available view.' : 'Market View provider data is unavailable.'}</p>}
     {!snapshot && !unavailable && <div className="mt-3 space-y-3">
@@ -145,6 +160,9 @@ export default function MarketView({ backend, token, refresh, interval, onOption
               <span className="bg-emerald-500" style={{ flexGrow: positive }} />
             </div>
             <p className="mt-2 text-[11px] text-slate-300">{negative} bearish · {mixed} mixed · {positive} supportive · {count}/5 available</p>
+            {typeof locked?.openingGap === 'number' && <p className="mt-1 text-[11px] text-slate-400">
+              Nifty opening gap {signed(locked.openingGap, '%')} vs previous close
+            </p>}
           </div>
           <div className="rounded-xl border border-slate-800 bg-slate-950/45 p-3">
             <div className="flex flex-wrap items-center justify-between gap-2">
