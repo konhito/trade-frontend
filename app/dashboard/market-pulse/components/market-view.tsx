@@ -140,10 +140,12 @@ export default function MarketView({ backend, token, refresh, interval, onOption
         </div>
         <div className="space-y-2 rounded-xl border border-slate-800 bg-slate-950/45 p-3">
           <DataSkeleton className="mb-3 h-3 w-24" />
-          {[0, 1, 2, 3, 4].map(index => <div key={index} className="space-y-2 rounded-lg border border-slate-800 bg-[#0e1626] px-2.5 py-2">
+          <div className="grid gap-2 sm:grid-cols-2">
+          {[0, 1, 2, 3, 4].map(index => <div key={index} className={'space-y-2 rounded-lg border border-slate-800 bg-[#0e1626] px-2.5 py-2 ' + (index === 4 ? 'sm:col-span-2' : '')}>
             <div className="flex justify-between gap-1"><DataSkeleton className="h-3 w-32 max-w-[60%]" /><DataSkeleton className="h-3 w-14" /></div>
             <DataSkeleton className="h-2.5 w-3/4" />
           </div>)}
+          </div>
         </div>
       </div>
       <TableSkeleton rows={3} />
@@ -158,6 +160,9 @@ export default function MarketView({ backend, token, refresh, interval, onOption
               <span className="bg-rose-500" style={{ flexGrow: negative }} />
               <span className="bg-indigo-400" style={{ flexGrow: mixed }} />
               <span className="bg-emerald-500" style={{ flexGrow: positive }} />
+            </div>
+            <div aria-hidden className="mt-1.5 flex justify-between gap-1 text-[10px] font-semibold text-slate-400">
+              <span>Bearish</span><span>Sideways</span><span>Bullish</span>
             </div>
             <p className="mt-2 text-[11px] text-slate-300">{negative} bearish · {mixed} mixed · {positive} supportive · {count}/5 available</p>
             {typeof locked?.openingGap === 'number' && <p className="mt-1 text-[11px] text-slate-400">
@@ -186,8 +191,8 @@ export default function MarketView({ backend, token, refresh, interval, onOption
         </div>
         <div className="rounded-xl border border-slate-800 bg-slate-950/45 p-3">
           <h3 className="text-xs font-semibold text-white">5 Quick Signals</h3>
-          <ol className="mt-2 grid gap-2">
-            {signals.map(({ label, level, detail }, index) => <li key={label} className="rounded-lg border border-slate-800 bg-[#0e1626] px-2.5 py-2">
+          <ol className="mt-2 grid gap-2 sm:grid-cols-2">
+            {signals.map(({ label, level, detail }, index) => <li key={label} className={'rounded-lg border border-slate-800 bg-[#0e1626] px-2.5 py-2 ' + (index === 4 ? 'sm:col-span-2' : '')}>
               <div className="flex items-start justify-between gap-2 text-xs">
                 <strong>{index + 1}. {label}</strong>
                 <span className={'shrink-0 rounded-md px-1.5 py-0.5 text-[10px] ' + styledSignal(level)}>

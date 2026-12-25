@@ -259,15 +259,24 @@ export default function MarketPulse() {
                 {optionRows.map(row => {
                   const pcr = typeof row.PCR === 'number' ? row.PCR : null
                   const bias = pcr != null ? oiBias(pcr) : null
+                  const future = typeof row.Future === 'number' ? row.Future : null
+                  const gap = typeof row['Future − max pain'] === 'number' ? row['Future − max pain'] : null
                   return <div key={row.Index}>
                     <div className="flex justify-between gap-2 text-xs">
-                      <span className="font-semibold">{row.Index} <span className="font-normal text-slate-400">{row.Expiry}</span></span>
+                      <span className="font-semibold">{row.Index} <span className="font-normal text-slate-400">
+                        {row.Expiry}{typeof row.DTE === 'number' ? ' · ' + row.DTE + 'd' : ''}
+                      </span></span>
                       <span className={bias?.style ?? 'text-slate-400'}>{pcr == null ? '—' : `${pcr.toFixed(2)} · ${bias?.label}`}</span>
                     </div>
                     <div className="my-1 h-2.5 overflow-hidden rounded-full bg-slate-800">
                       <div className={'h-full rounded-full ' + (bias?.fill ?? '')} style={{ width: `${Math.min(100, (pcr ?? 0) / 2 * 100)}%` }} />
                     </div>
-                    <p className="text-[10px] text-slate-400">Max pain {value(typeof row['Max pain'] === 'number' ? row['Max pain'] : null)}</p>
+                    <p className="flex flex-wrap justify-between gap-x-2 text-[10px] text-slate-400">
+                      <span>Max pain {value(typeof row['Max pain'] === 'number' ? row['Max pain'] : null)}</span>
+                      {future !== null && <span title="Futures quote and distance from max pain">
+                        Fut {value(future)}{gap === null ? '' : ` (${gap > 0 ? '+' : ''}${value(gap)})`}
+                      </span>}
+                    </p>
                   </div>
                 })}
               </div> : !overview.length && loading && !error ? <div className="mt-4 space-y-4">
