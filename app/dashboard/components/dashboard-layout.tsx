@@ -20,6 +20,7 @@ import {
   Settings,
   BookOpen,
   LineChart,
+  BriefcaseBusiness,
   TrendingUp,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -111,6 +112,8 @@ export function DashboardLayout({ children }: DashboardLayoutProps) {
 
   const navigationItems = [
     { name: "Dashboard", icon: Clock, id: "dashboard", path: "/dashboard" },
+    { name: "Market Pulse", icon: LineChart, id: "market-pulse", path: "/dashboard/market-pulse" },
+    { name: "My Portfolio", icon: BriefcaseBusiness, id: "portfolio", path: "/dashboard/portfolio" },
     { name: "Public Tracker", icon: TrendingUp, id: "tracker", path: "/tracker" },
     {
       name: "Trades",
