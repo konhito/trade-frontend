@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useState } from 'react'
 import type { ReactNode } from 'react'
-import { Archivo, IBM_Plex_Mono } from 'next/font/google'
+import localFont from 'next/font/local'
 import Link from 'next/link'
 import { format as formatDate } from 'date-fns'
 import type { DateRange } from 'react-day-picker'
@@ -41,8 +41,17 @@ type Point = { date: string; pnl: number; drawdown?: number }
 const lotOptions = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
 const weekdayPreset = trackerWeekdays.slice(0, 5).map(({ value }) => value)
 
-const headingFont = Archivo({ subsets: ['latin'], weight: ['500', '600', '700', '800'], variable: '--tracker-heading' })
-const dataFont = IBM_Plex_Mono({ subsets: ['latin'], weight: ['400', '500', '600'], variable: '--tracker-data' })
+const headingFont = localFont({
+  src: '../app/fonts/archivo.woff2', weight: '100 900', display: 'swap', variable: '--tracker-heading',
+})
+const dataFont = localFont({
+  src: [
+    { path: '../app/fonts/ibm-plex-mono-400.woff2', weight: '400' },
+    { path: '../app/fonts/ibm-plex-mono-500.woff2', weight: '500' },
+    { path: '../app/fonts/ibm-plex-mono-600.woff2', weight: '600' },
+  ],
+  display: 'swap', variable: '--tracker-data', adjustFontFallback: false,
+})
 const panel = 'rounded-[20px] border border-[#dce3e1] bg-white p-[clamp(1rem,2vw,1.5rem)]'
 const positive = (value: number) => value < 0 ? 'text-[#b64b48]' : 'text-[#16795d]'
 

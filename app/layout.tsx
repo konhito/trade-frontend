@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Inter } from "next/font/google";
+import localFont from "next/font/local";
 import "./globals.css";
 import { Toaster } from "@/components/ui/toaster";
 import { AuthProvider } from "@/context/auth-provider";
@@ -7,7 +7,7 @@ import TopLoader from "@/components/top-loader";
 import Script from "next/script"
 import { ReactNode } from "react";
 
-const inter = Inter({ subsets: ["latin"] });
+const inter = localFont({ src: "./fonts/inter.woff2", weight: "100 900", display: "swap", adjustFontFallback: "Arial" });
 
 export const metadata: Metadata = {
   title: {
