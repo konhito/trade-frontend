@@ -1,6 +1,7 @@
 'use client'
 
 import { useState, useEffect } from 'react'
+import PortfolioAdmin from './portfolio-admin'
 import { useRouter } from 'next/navigation'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
@@ -102,7 +103,7 @@ export default function AdminDashboard() {
   const [currentPage, setCurrentPage] = useState(1)
   const [totalPages, setTotalPages] = useState(1)
 
-  const backendUrl = 'https://backend.mytradejournal.co.in'
+  const backendUrl = process.env.NEXT_PUBLIC_BACKEND_URL || 'https://backend.mytradejournal.co.in'
 
   useEffect(() => {
     // Check if we're on admin subdomain
@@ -454,6 +455,7 @@ export default function AdminDashboard() {
                   </CardContent>
                 </Card>
 
+                <PortfolioAdmin key={selectedUser.user.id} userId={selectedUser.user.id} backend={backendUrl} />
                 {/* Statistics */}
                 <Card className="bg-card border-border">
                   <CardHeader>

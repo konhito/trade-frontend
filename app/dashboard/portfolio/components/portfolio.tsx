@@ -110,14 +110,14 @@ function PortfolioWorkspace({ token }: { token: string }) {
     void refresh()
   }
 
-  return <div aria-busy={loading} className="mx-auto max-w-[90rem] space-y-5 px-3 py-4 sm:px-6 sm:py-6">
+  return <div aria-busy={loading} className="mx-auto max-w-[100rem] space-y-5 px-3 py-4 sm:px-6 sm:py-6">
     <header className="overflow-hidden rounded-2xl border border-[#2b3d5c] bg-[#111a2a] bg-[radial-gradient(ellipse_at_top_right,#20406b_0%,transparent_65%)] p-4 sm:p-6">
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div className="flex min-w-0 items-center gap-3">
           <span className="grid h-11 w-11 shrink-0 place-items-center rounded-xl border border-blue-400/30 bg-blue-500/15 text-blue-200">
             <BriefcaseBusiness size={21} aria-hidden />
           </span>
-          <div><h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">My Portfolio</h1>
+          <div><h1 className="text-3xl font-bold tracking-tight sm:text-4xl">My Portfolio</h1>
             <p className="mt-1 text-xs text-slate-300 sm:text-sm">Track and compare your saved NSE and BSE companies</p></div>
         </div>
         <div className="flex flex-wrap items-center gap-2">
@@ -129,7 +129,7 @@ function PortfolioWorkspace({ token }: { token: string }) {
           </Button>
         </div>
       </div>
-      <div className="mt-4 flex flex-wrap justify-between gap-2 border-t border-slate-700/70 pt-3 text-xs text-slate-300">
+      <div className="mt-4 flex flex-wrap justify-between gap-2 border-t border-slate-700/70 pt-3 text-sm text-slate-300">
         <p className="flex flex-wrap items-center gap-x-2">
           <span className="h-2 w-2 rounded-full bg-blue-300" aria-hidden />
           <span>Upstox market data</span>

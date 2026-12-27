@@ -39,7 +39,7 @@ export default function AdminLoginPage() {
     setLoading(true)
 
     try {
-      const backendUrl = 'https://backend.mytradejournal.co.in'
+      const backendUrl = process.env.NEXT_PUBLIC_BACKEND_URL || 'https://backend.mytradejournal.co.in'
       const response = await fetch(`${backendUrl}/admin/login`, {
         method: 'POST',
         headers: {

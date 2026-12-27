@@ -63,6 +63,20 @@ function oiBias(pcr: number) {
       : { label: 'Balanced', style: 'text-amber-300', fill: 'bg-gradient-to-r from-amber-500 to-yellow-300' }
 }
 
+const istClock = new Intl.DateTimeFormat('en-GB', {
+  timeZone: 'Asia/Kolkata', hour: '2-digit', minute: '2-digit', second: '2-digit', hourCycle: 'h23',
+})
+
+function MarketClock() {
+  const [now, setNow] = useState<Date>()
+  useEffect(() => {
+    setNow(new Date())
+    const timer = setInterval(() => setNow(new Date()), 1000)
+    return () => clearInterval(timer)
+  }, [])
+  return now ? <time dateTime={now.toISOString()} className="whitespace-nowrap text-xs tabular-nums text-slate-300">{istClock.format(now)} IST</time> : null
+}
+
 export default function MarketPulse() {
   const { isAuthenticated, token } = useAuth()
   const [request, setRequest] = useState(0)
@@ -145,7 +159,7 @@ export default function MarketPulse() {
 
   return (
     <main className="min-h-full bg-[#0b0f17] p-3 text-slate-100 sm:px-4 sm:py-3">
-      <div className="mx-auto max-w-7xl space-y-4">
+      <div className="mx-auto max-w-[96rem] space-y-4">
         <header className="space-y-3 border-b border-slate-800/80 pb-3">
           <div className="flex min-w-0 items-center gap-3">
             <div className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-gradient-to-br from-blue-600 to-indigo-700 text-white shadow-lg shadow-blue-900/30">
@@ -153,10 +167,11 @@ export default function MarketPulse() {
             </div>
             <div>
               <div className="flex flex-wrap items-center gap-2">
-                <h1 className="text-base font-bold tracking-tight text-white sm:text-lg">India Market Pulse</h1>
+                <h1 className="text-2xl font-bold tracking-tight text-white sm:text-3xl">India Market Pulse</h1>
                 <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-2 py-0.5 text-[11px] font-semibold text-emerald-300">
                   <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" /> NSE · BSE
                 </span>
+                <MarketClock />
               </div>
               <p className="text-[11px] tabular-nums text-slate-400">
                 {snapshot ? `Snapshot · ${ist.format(new Date(snapshot.checkedAt))} IST` : 'NSE and BSE quote snapshots'}
@@ -202,7 +217,7 @@ export default function MarketPulse() {
           {marketTabs.map(([id, label]) => {
             const Icon = tabIcons[id]
             return <button key={id} type="button" aria-current={id === tab ? 'page' : undefined}
-              className={`inline-flex shrink-0 items-center gap-1.5 rounded-md border px-2.5 py-2 text-xs font-medium ${id === tab
+              className={`inline-flex shrink-0 items-center gap-1.5 rounded-md border px-3 py-2.5 text-sm font-medium ${id === tab
                 ? 'border-blue-500/40 bg-blue-500/15 text-blue-100'
                 : id === 'briefing' ? 'border-amber-500/30 bg-amber-500/10 text-amber-200'
                   : 'border-transparent text-slate-300 hover:bg-slate-800'}`}

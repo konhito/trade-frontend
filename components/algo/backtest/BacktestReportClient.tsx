@@ -66,8 +66,12 @@ export default function BacktestReportClient() {
         </div>
 
         <div className="mt-6 grid gap-4 md:grid-cols-3">
+          {error && <p role="alert">Reports unavailable. Please refresh to try again.</p>}
+          {!error && !reports.length && <p role="status">Loading reports…</p>}
+          {reports.length > 0 && reports.every(report => report.deleted) && <p>No reports available.</p>}
           {backtestPdfs.map((pdf, index) => {
             const report = reports.find(item => item.id === index + 1);
+            if (!report || report.deleted) return null
             const href = report?.hasPdf ? `${reportsBase}/${report.id}/pdf` : `/backtest/${pdf.fileName}`;
 
             return (

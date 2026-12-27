@@ -12,7 +12,7 @@ type SnapshotTable = {
   rows: Record<string, string | number | null>[]
 }
 
-const clock = new Intl.DateTimeFormat('en-IN', { timeZone: 'Asia/Kolkata', dateStyle: 'medium', timeStyle: 'short' })
+const clock = new Intl.DateTimeFormat('en-IN', { timeZone: 'Asia/Kolkata', dateStyle: 'medium', timeStyle: 'medium' })
 const day = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Kolkata', year: 'numeric', month: '2-digit', day: '2-digit' })
 const number = new Intl.NumberFormat('en-IN', { maximumFractionDigits: 2 })
 
@@ -60,7 +60,7 @@ export default function MarketSnapshot({ backend, token, tab, overview, checkedA
         {marketTabs.map(([id, name]) => <option key={id} value={id}>{name}</option>)}
       </select>
     </label>
-    {timestamp && blocks.length ? <SnapshotActions title={title} date={clock.format(new Date(timestamp)) + ' IST'}
+    {timestamp && blocks.length ? <SnapshotActions title={title} quoteStatus="Live" date={clock.format(new Date(timestamp)) + ' IST'}
       file={'market-pulse-' + section + '-' + day.format(new Date(timestamp))} blocks={blocks} showSummary showPreview />
       : !error && !report ? <div role="status" aria-label="Loading the latest snapshot"><ChartSkeleton /></div>
         : <p role="status" className="text-sm text-slate-400">{error ? 'Could not load the section.' : 'No provider records for this section.'}</p>}

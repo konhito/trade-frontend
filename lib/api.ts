@@ -67,74 +67,15 @@ export async function apiFetch<T>(path: string, options: {
   // Use provided token or try to get from localStorage
   const token = providedToken || getAuthToken()
   
-  // HARDCODED: Always use this exact backend URL - no environment variables
-  // Using const to ensure it's never modified
-  const BACKEND_BASE_URL: string = 'https://backend.mytradejournal.co.in'
-  
-  // Ensure path starts with /
-  const cleanPath = path.startsWith('/') ? path : `/${path}`
-  
-  // Construct absolute URL using string concatenation (not template literal to avoid any issues)
-  const fullUrl: string = BACKEND_BASE_URL + cleanPath
-  
-  // CRITICAL: Validate URL is absolute - throw error if not
-  if (!fullUrl.startsWith('https://backend.mytradejournal.co.in')) {
-    const errorMsg = `FATAL: URL is not pointing to backend! URL: "${fullUrl}", Path: "${path}", Backend: "${BACKEND_BASE_URL}"`
-    console.error('🚨 [apiFetch]', errorMsg)
-    console.error('🚨 [apiFetch] Full URL type:', typeof fullUrl, 'Value:', JSON.stringify(fullUrl))
-    throw new Error(errorMsg)
-  }
-  
-  // Log for debugging - use console.error to ensure it shows up
-  console.error('✅ [apiFetch] Making request:', method, '→', fullUrl)
-  console.error('✅ [apiFetch] Backend URL constant:', BACKEND_BASE_URL)
-  console.error('✅ [apiFetch] Path:', cleanPath)
-  
-  // Build headers
+  const backendBase = (process.env.NEXT_PUBLIC_BACKEND_URL || 'https://backend.mytradejournal.co.in').replace(/\/+$/, '')
+  const cleanPath = path.startsWith('/') ? path : '/' + path
+  const finalUrl = backendBase + cleanPath
   const requestHeaders: Record<string, string> = {
     'Content-Type': 'application/json',
     ...headers,
   }
-  
-  // Always add Authorization header if token exists
-  if (token) {
-    requestHeaders['Authorization'] = `Bearer ${token}`
-    console.log('[apiFetch] ✅ Authorization header added, token length:', token.length)
-    console.log('[apiFetch] Token preview:', token.substring(0, 30) + '...')
-    console.log('[apiFetch] Full Authorization header:', `Bearer ${token.substring(0, 20)}...`)
-  } else {
-    console.error('[apiFetch] ❌ No token available - request may fail if auth is required')
-    if (typeof window !== 'undefined') {
-      const storedToken = localStorage.getItem('token')
-      console.error('[apiFetch] localStorage token check:', storedToken ? `Found (length: ${storedToken.length})` : 'NOT FOUND')
-      console.error('[apiFetch] All localStorage keys:', Object.keys(localStorage))
-      console.error('[apiFetch] Provided token?', !!providedToken)
-    } else {
-      console.error('[apiFetch] Running server-side - localStorage not available')
-    }
-  }
-  
-  // Final URL - ensure it's the backend URL (triple check)
-  let finalUrl = fullUrl
-  
-  // Last resort: if somehow the URL is wrong, force it to be correct
-  if (!finalUrl.includes('backend.mytradejournal.co.in')) {
-    console.error('🚨 [apiFetch] URL CORRUPTED! Forcing correct URL.')
-    finalUrl = 'https://backend.mytradejournal.co.in' + cleanPath
-  }
-  
-  // Final validation
-  if (!finalUrl.startsWith('https://backend.mytradejournal.co.in')) {
-    throw new Error(`CRITICAL: URL is wrong! Expected backend URL but got: ${finalUrl}`)
-  }
-  
-  console.error('🚨 [apiFetch] FINAL URL BEING FETCHED:', finalUrl)
-  console.error('🚨 [apiFetch] URL is correct?', finalUrl.includes('backend.mytradejournal.co.in'))
-  console.error('🚨 [apiFetch] Request headers:', JSON.stringify(requestHeaders, null, 2))
-  console.error('🚨 [apiFetch] Has Authorization header?', !!requestHeaders['Authorization'])
-  console.error('🚨 [apiFetch] Token exists?', !!token)
-  console.error('🚨 [apiFetch] Full URL object:', { fullUrl, finalUrl, cleanPath, BACKEND_BASE_URL })
-  
+  if (token) requestHeaders.Authorization = 'Bearer ' + token
+
   const res = await fetch(finalUrl, {
     method,
     headers: requestHeaders,
