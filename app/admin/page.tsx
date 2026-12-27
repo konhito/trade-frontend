@@ -1,11 +1,11 @@
 import type { Metadata } from 'next'
-import PublicTrackerAdmin from '@/components/public-tracker-admin'
+import AdminConsole from './admin-console'
 
 export const metadata: Metadata = {
-  title: 'Tracker Manager',
+  title: 'Admin',
   robots: { index: false, follow: false },
 }
 
-export default function TrackerAdminPage() {
-  return <PublicTrackerAdmin />
+export default function AdminPage() {
+  return <AdminConsole />
 }

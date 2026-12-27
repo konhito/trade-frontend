@@ -5,10 +5,6 @@ import { Button } from '@/components/ui/button'
 
 type Company = { isin: string; symbol: string; name: string; instrumentKey: string }
 
-function headers() {
-  return { Authorization: 'Bearer ' + localStorage.getItem('adminToken'), 'Content-Type': 'application/json' }
-}
-
 export default function PortfolioAdmin({ userId, backend }: { userId: number; backend: string }) {
   const url = backend + '/admin/users/' + userId + '/portfolio'
   const [companies, setCompanies] = useState<Company[]>()
@@ -20,7 +16,7 @@ export default function PortfolioAdmin({ userId, backend }: { userId: number; ba
   useEffect(() => {
     const controller = new AbortController()
     setError('')
-    fetch(url, { headers: headers(), signal: controller.signal }).then(async response => {
+    fetch(url, { credentials: 'include', signal: controller.signal }).then(async response => {
       if (!response.ok) throw new Error()
       const rows = await response.json()
       if (!controller.signal.aborted) setCompanies(rows)
@@ -36,7 +32,7 @@ export default function PortfolioAdmin({ userId, backend }: { userId: number; ba
     setError('')
     try {
       const response = await fetch(url + '/' + company.isin, {
-        method: exchange ? 'PATCH' : 'DELETE', headers: headers(),
+        method: exchange ? 'PATCH' : 'DELETE', credentials: 'include', headers: { 'Content-Type': 'application/json' },
         body: exchange ? JSON.stringify({ exchange }) : undefined,
       })
       if (!response.ok) {

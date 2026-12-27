@@ -2,9 +2,8 @@
 
 import { FormEvent, useEffect, useState } from 'react'
 import Link from 'next/link'
-import BacktestAdmin from '@/components/backtest-admin'
 import { ArrowLeft, Check, Pencil, Plus, RefreshCw, Save, Trash2, X } from 'lucide-react'
-import { formatMoney, trackerApi, trackerWeekdays, setTrackerAdminKey, type TrackerData, type TrackerEntry, type TrackerSettings, type TrackerStrategy } from '@/lib/public-tracker'
+import { formatMoney, trackerApi, trackerWeekdays, type TrackerData, type TrackerEntry, type TrackerSettings, type TrackerStrategy } from '@/lib/public-tracker'
 
 type StrategyForm = Omit<TrackerStrategy, 'id'>
 type EntryForm = Omit<TrackerEntry, 'id' | 'pnl'> & { pnl: string }
@@ -19,7 +18,6 @@ const field = 'w-full rounded-xl border border-[#d9e3d9] bg-white px-3 py-2.5 te
 const button = 'inline-flex items-center justify-center gap-2 rounded-xl bg-[#1c7c55] px-4 py-2.5 text-sm font-bold text-white transition hover:bg-[#176b49] disabled:cursor-wait disabled:opacity-50'
 
 export default function PublicTrackerAdmin() {
-  const [adminKey, setAdminKey] = useState('')
   const [data, setData] = useState<TrackerData | null>(null)
   const [strategy, setStrategy] = useState<StrategyForm>(blankStrategy)
   const [strategyId, setStrategyId] = useState<number | null>(null)
@@ -173,19 +171,16 @@ export default function PublicTrackerAdmin() {
   const weekdaysPresetSelected = strategy.weekdays.length === weekdaysPreset.length && weekdaysPreset.every((day) => strategy.weekdays.includes(day))
 
   return (
-    <main className="min-h-screen bg-[#f4f6f1] px-4 py-6 text-[#173126] sm:px-6 lg:px-8">
+    <section className="min-h-screen bg-[#f4f6f1] px-4 py-6 text-[#173126] sm:px-6 lg:px-8">
       <div className="mx-auto max-w-6xl">
         <Link href="/tracker" className="inline-flex items-center gap-2 text-sm font-bold text-[#52645a] hover:text-[#1c7c55]"><ArrowLeft size={16} /> Back to tracker</Link>
         <header className="mt-5 flex flex-wrap items-end justify-between gap-4">
-          <div><p className="text-[10px] font-bold uppercase tracking-[0.2em] text-[#1c7c55]">Public performance report</p><h1 className="mt-1 text-3xl font-black tracking-tight sm:text-4xl">Tracker manager</h1><p className="mt-2 text-sm text-[#75827a]">Update the public report, strategy details, and weekly results.</p></div>
+          <div><p className="text-[10px] font-bold uppercase tracking-[0.2em] text-[#1c7c55]">Public performance report</p><h2 className="mt-1 text-3xl font-black tracking-tight sm:text-4xl">Tracker manager</h2><p className="mt-2 text-sm text-[#75827a]">Update the public report, strategy details, and weekly results.</p></div>
           <button type="button" className={`${button} bg-white !text-[#245d43] ring-1 ring-[#d9e3d9] hover:bg-[#edf4ed]`} onClick={() => void load()} disabled={loading || saving}><RefreshCw size={15} className={loading ? 'animate-spin' : ''} /> Refresh data</button>
         </header>
 
         {message && <p role="status" className={`mt-4 rounded-xl border p-3 text-sm font-semibold ${failed ? 'border-[#efc0b8] bg-[#fff2ef] text-[#a33c31]' : 'border-[#cce5d3] bg-[#edf8ef] text-[#176b49]'}`}>{message}</p>}
 
-        <label className="mt-5 grid max-w-md gap-1 text-sm font-semibold">Admin key<input type="password" autoComplete="off" value={adminKey} onChange={event => { setAdminKey(event.target.value); setTrackerAdminKey(event.target.value) }} className={field} /></label>
-        <p className="mt-1 text-xs text-[#52645a]">Enter the admin key to save or delete tracker and backtest data.</p>
-        <BacktestAdmin adminKey={adminKey} />
 
         <section className="mt-5 grid gap-4 lg:grid-cols-2">
           <form className={panel} onSubmit={submitStrategy}>
@@ -260,7 +255,7 @@ export default function PublicTrackerAdmin() {
 
         <footer className="flex items-center gap-2 py-5 text-xs text-[#75827a]"><Check size={14} /> Changes are written to the shared tracker database.</footer>
       </div>
-    </main>
+    </section>
   )
 }
 

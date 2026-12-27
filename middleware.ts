@@ -9,26 +9,10 @@ const authRoutes = ['/signin', '/signup', '/authentication']
 
 export function middleware(request: NextRequest) {
   const { pathname } = request.nextUrl
-  const hostname = request.headers.get('host') || ''
-  
-  // Check if accessing admin subdomain
-  if (hostname.includes('admin.mytradejournal.co.in') || hostname.includes('www.admin.mytradejournal.co.in')) {
-    // If not on admin routes, redirect to /admin
-    if (!pathname.startsWith('/admin')) {
-      const adminUrl = new URL('/admin', request.url)
-      return NextResponse.redirect(adminUrl)
-    }
-    // Allow access to /admin routes (client-side will handle auth)
-    return NextResponse.next()
+  if (['admin.mytradejournal.co.in', 'www.admin.mytradejournal.co.in'].includes(request.nextUrl.hostname)) {
+    return NextResponse.redirect('https://www.mytradejournal.co.in/admin')
   }
-  
-  // Keep the legacy platform administration area on the admin subdomain.
-  // The public tracker editor at /admin is intentionally reachable without login.
-  const isRestrictedAdminPath = pathname.startsWith('/admin/platform') || pathname.startsWith('/admin/login')
-  if (isRestrictedAdminPath && !hostname.includes('admin.mytradejournal.co.in') && !hostname.includes('www.admin.mytradejournal.co.in') && !hostname.includes('localhost') && !hostname.includes('127.0.0.1')) {
-    return NextResponse.redirect(new URL('/', request.url))
-  }
-  
+
   // Try to get token from cookie (set by backend/auth if needed)
   // Or check Authorization header
   const tokenCookie = request.cookies.get('token')?.value
