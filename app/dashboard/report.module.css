@@ -49,6 +49,8 @@
 }
 .report h2 svg {width: 14px; height: 14px; color: #739ff8}
 .metrics section {padding: 12px 10px; display: grid; align-content: start; gap: 5px}
+.metricActions {display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 5px}
+.metricActions > div {margin-inline-start: auto}
 .metrics h2 {font-size: 9px; margin: 0; color: #a0aabd}
 .metrics strong {font-size: clamp(14px,1.18cqw,20px); overflow-wrap: anywhere}
 .metrics small {font-size: 10px}

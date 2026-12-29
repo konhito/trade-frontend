@@ -183,7 +183,7 @@ export async function getStrategyCsv(id: string) {
   return apiFetch<{ csvSources: CsvSources }>(`/strategies/${encodeURIComponent(id)}/csv`, { token: getAuthToken() })
 }
 
-export async function importStrategyCsv(id: string, body: { csv: string; fileName: string; series: CsvSeries; preview: boolean }) {
+export async function importStrategyCsv(id: string, body: { csv: string; fileName: string; series: CsvSeries; preview: boolean; reportingDate?: string }) {
   const result = await apiFetch<{ preview: CsvPreview; saved: boolean }>(`/strategies/${encodeURIComponent(id)}/csv`, { method: 'POST', body, token: getAuthToken() })
   if (result.saved) clearStrategiesCache()
   return result

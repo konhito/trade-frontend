@@ -4,7 +4,7 @@ import { useRef, useState, type ReactNode, type RefObject } from 'react'
 import { Camera, ImageDown, Share2 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 
-const sectionButton = 'gap-2 border-slate-700 bg-transparent text-slate-100 shadow-none hover:bg-white/5 hover:text-white'
+const sectionButton = 'gap-2 border-slate-500/50 bg-transparent text-inherit shadow-none hover:bg-slate-500/10 hover:text-inherit'
 
 export function ScreenshotButton({ target, filename, label = 'Screenshot', section, live }: {
   target: RefObject<HTMLElement | null>
@@ -27,14 +27,14 @@ export function ScreenshotButton({ target, filename, label = 'Screenshot', secti
       const width = element.offsetWidth
       const height = element.offsetHeight
       const scale = Math.min(2, 8192 / Math.max(width, height), Math.sqrt(12_000_000 / (width * height)))
-      const background = getComputedStyle(element).backgroundColor
+      const { backgroundColor: background, color } = getComputedStyle(element)
       const captureBackground = section && background === 'rgba(0, 0, 0, 0)' ? '#111827' : background
       const captured = await html2canvas(element, {
         backgroundColor: captureBackground,
         logging: false,
         scale,
       })
-      const canvas = section ? await brandSection(captured, section, captureBackground, live) : captured
+      const canvas = section ? await brandSection(captured, section, captureBackground, color, live) : captured
       const blob = await new Promise<Blob | null>(resolve => canvas.toBlob(resolve, 'image/png'))
       if (!blob) throw new Error('Screenshot could not be created')
       const file = new File([blob], filename + '.png', { type: 'image/png' })
@@ -74,7 +74,7 @@ export function ScreenshotButton({ target, filename, label = 'Screenshot', secti
   </div>
 }
 
-async function brandSection(captured: HTMLCanvasElement, section: string, background: string, live?: boolean) {
+async function brandSection(captured: HTMLCanvasElement, section: string, background: string, foreground: string, live?: boolean) {
   const logo = new Image()
   logo.src = '/logo2.png'
   await logo.decode()
@@ -86,19 +86,19 @@ async function brandSection(captured: HTMLCanvasElement, section: string, backgr
   context.fillStyle = background
   context.fillRect(0, 0, canvas.width, canvas.height)
   context.drawImage(logo, 16, 12, 56, 56)
-  context.fillStyle = '#f8fafc'
+  context.fillStyle = foreground
   context.font = 'bold 24px system-ui'
   context.fillText('MyTradeJournal', 80, 33)
-  context.fillStyle = '#a7f3d0'
   context.font = '14px system-ui'
   context.fillText('www.mytradejournal.co.in', 80, 55)
-  context.fillStyle = '#cbd5e1'
   context.font = 'bold 15px system-ui'
   context.fillText(section, 18, 83, canvas.width - 36)
   if (live) {
+    context.fillStyle = '#14532d'
+    context.fillRect(canvas.width - 83, 15, 67, 24)
     context.fillStyle = '#4ade80'
     context.textAlign = 'right'
-    context.fillText('● Live', canvas.width - 18, 33)
+    context.fillText('● Live', canvas.width - 23, 33)
   }
   context.drawImage(captured, (canvas.width - captured.width) / 2, 106)
   return canvas

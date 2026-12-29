@@ -1,6 +1,8 @@
 import type { Trade } from './types'
 
-type Strategy = { name: string; historicalData?: string | { capital?: number; entries?: { date: string; live?: number | string; backtest?: number | string }[] } | null }
+type Strategy = { name: string; historicalData?: string | { capital?: number; entries?: {
+  date: string; live?: number | string; backtest?: number | string; livePnlSource?: string; backtestPnlSource?: string
+}[] } | null }
 
 export function indiaToday() {
   return new Date().toLocaleDateString('sv-SE', { timeZone: 'Asia/Kolkata' })
@@ -12,6 +14,7 @@ export function roi(net: number, capital: number | null) {
 
 export function dashboardReport(trades: Trade[], strategies: Strategy[], today: string, series: 'live' | 'backtest' = 'live') {
   const daily = new Map<string, number>()
+  const snapshotDays = new Set<string>()
   const tradesByDay = new Map<string, { count: number; fees: number }>()
   let longs = 0, shorts = 0, duration = 0, timed = 0
   const accounts = new Set<string>()
@@ -76,7 +79,10 @@ export function dashboardReport(trades: Trade[], strategies: Strategy[], today: 
       if (!raw) continue
       const cleaned = raw.replace(/[\u20b9,\s]/g, '')
       const value = cleaned ? Number(cleaned) : NaN
-      if (add(entry.date, value, 'Strategy \u00b7 ' + strategy.name)) strategyNet += Math.round(value * 100)
+      if (add(entry.date, value, 'Strategy \u00b7 ' + strategy.name)) {
+        strategyNet += Math.round(value * 100)
+        if (entry[series === 'live' ? 'livePnlSource' : 'backtestPnlSource'] === 'positions') snapshotDays.add(entry.date.slice(0, 10))
+      }
     }
   }
 
@@ -92,7 +98,8 @@ export function dashboardReport(trades: Trade[], strategies: Strategy[], today: 
     months.set(month, (months.get(month) ?? 0) + amount)
     weekdays[new Date(date).getUTCDay()].pnl += amount
     const journal = tradesByDay.get(date)
-    return { trades: journal?.count ?? 0, fees: (journal?.fees ?? 0) / 100, name: date, pnl: amount / 100, balance: net / 100 }
+    return { trades: journal?.count ?? 0, fees: (journal?.fees ?? 0) / 100, name: date, pnl: amount / 100, balance: net / 100,
+      ...(snapshotDays.has(date) ? { includesPositionsSnapshot: true } : {}) }
   })
   const count = curve.length
   const average = count ? net / 100 / count : 0

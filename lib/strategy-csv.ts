@@ -1,9 +1,9 @@
 export type CsvSeries = 'live' | 'backtest'
 export type CsvTrade = {
   index: string; parentIndex: string | null; entryDate: string; exitDate: string
-  entryTime: string; exitTime: string; pnl: number; fields: Record<string, string>
+  entryTime: string; exitTime: string; pnl: number; fields: Record<string, string>; kind?: 'position' | 'total'
 }
-export type CsvSummary = { rowCount: number; tradeCount: number; legCount: number; from: string; to: string; pnl: number }
+export type CsvSummary = { rowCount: number; tradeCount: number; legCount: number; from: string; to: string; pnl: number; positionCount?: number }
 export type CsvPreview = CsvSummary & { dateCount: number; replacedDates: number; columns: string[]; sample: CsvTrade[] }
 export type CsvSource = { columns: string[]; rows: CsvTrade[]; fileName: string; importedAt: string; summary: CsvSummary }
 export type CsvSources = Partial<Record<CsvSeries, CsvSource>>

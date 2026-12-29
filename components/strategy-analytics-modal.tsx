@@ -1,7 +1,7 @@
 'use client'
 
-import { useRef } from "react"
-import { ScreenshotButton } from "@/components/screenshot-button"
+import { useRef, useState } from "react"
+import { ScreenshotButton, ScreenshotSection } from "@/components/screenshot-button"
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card"
 import { Badge } from "@/components/ui/badge"
@@ -12,6 +12,65 @@ import { format } from 'date-fns'
 import SnapshotActions, { SnapshotBrand } from '@/components/snapshot-actions'
 import { dashboardReport, indiaToday } from '@/lib/dashboard-report'
 import { Overview, Performance, YearSummary } from './report-statistics'
+
+const rupees = new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR' })
+const dailyColor = (value: number) => value > 0 ? 'text-emerald-600 dark:text-emerald-300' :
+  value < 0 ? 'text-red-600 dark:text-red-300' : 'text-muted-foreground'
+
+function DailyPerformance({ name, series, days }: {
+  name: string
+  series: 'Live' | 'Backtest'
+  days: ReturnType<typeof dashboardReport>['curve']
+}) {
+  const [from, setFrom] = useState('')
+  const [to, setTo] = useState('')
+  const filtered = days.filter(day => (!from || day.name >= from) && (!to || day.name <= to)).reverse()
+  const net = filtered.reduce((sum, day) => sum + Math.round(day.pnl * 100), 0) / 100
+  return <div className="space-y-4">
+    <div className="flex flex-wrap items-end gap-3" data-html2canvas-ignore>
+      <label className="grid gap-1 text-sm">From date
+        <input type="date" value={from} max={to || undefined} onChange={event => setFrom(event.target.value)}
+          className="rounded-md border bg-background px-2 py-1" />
+      </label>
+      <label className="grid gap-1 text-sm">To date
+        <input type="date" value={to} min={from || undefined} onChange={event => setTo(event.target.value)}
+          className="rounded-md border bg-background px-2 py-1" />
+      </label>
+      {(from || to) && <button type="button" className="px-2 py-1 text-sm underline" onClick={() => { setFrom(''); setTo('') }}>
+        Clear dates
+      </button>}
+    </div>
+    <ScreenshotSection title={name + ' · ' + series + ' Daily P&L'} live={series === 'Live' && filtered.length > 0}
+      share={filtered.length > 0} className="rounded-lg border bg-card p-3 sm:p-4">
+      <h2 className="text-base font-semibold">Daily P&L</h2>
+      {filtered.length ? <>
+        <p className="mt-1 text-sm text-muted-foreground">
+          {from || filtered.at(-1)?.name} to {to || filtered[0].name} · {filtered.length} reporting days ·{' '}
+          Net <strong className={dailyColor(net)}>{rupees.format(net)}</strong>
+        </p>
+        <div className="mt-3 overflow-x-auto">
+          <table aria-label={series + ' daily strategy performance'} className="w-full text-left text-sm tabular-nums">
+            <thead><tr className="border-b text-muted-foreground">
+              <th scope="col" className="px-2 py-2">Date (IST)</th>
+              <th scope="col" className="px-2 py-2 text-right">Daily P&L</th>
+              <th scope="col" className="px-2 py-2 text-right">Cumulative P&L</th>
+            </tr></thead>
+            <tbody>{filtered.map(day => <tr key={day.name} className="border-b last:border-b-0">
+              <th scope="row" className="px-2 py-2 font-medium">
+                <span className="whitespace-nowrap">{day.name}</span>
+                {day.includesPositionsSnapshot && <span className="block text-xs font-normal text-muted-foreground">Positions snapshot</span>}
+              </th>
+              <td className={'px-2 py-2 text-right ' + dailyColor(day.pnl)}>{rupees.format(day.pnl)}</td>
+              <td className={'px-2 py-2 text-right ' + dailyColor(day.balance)}>{rupees.format(day.balance)}</td>
+            </tr>)}</tbody>
+          </table>
+        </div>
+        <p className="mt-3 text-xs text-muted-foreground">Cumulative P&L includes reported days before the selected range.</p>
+        {filtered.some(day => day.includesPositionsSnapshot) && <p className="mt-1 text-xs text-muted-foreground">Positions snapshots can include open-position P&L.</p>}
+      </> : <p className="mt-2 text-sm text-muted-foreground">No reported results in this date range.</p>}
+    </ScreenshotSection>
+  </div>
+}
 
 interface StrategyAnalyticsModalProps {
   open: boolean
@@ -81,16 +140,18 @@ export function StrategyAnalyticsModal({ open, onOpenChange, strategy, series = 
           blocks={[{ label: 'Performance', lines: ['Net P&L · ₹' + report.net.toLocaleString('en-IN', { maximumFractionDigits: 2 })] }]} />}
         {report.skipped > 0 && <p role="alert">{report.skipped} invalid records excluded.</p>}
         {!chartData.length ? <p className="py-8 text-center">No {series} history through this date.</p> : <Tabs defaultValue="overview" className="mt-4 sm:mt-6">
-          <TabsList className="grid w-full grid-cols-2 sm:grid-cols-4 h-auto">
+          <TabsList className="grid w-full grid-cols-2 sm:grid-cols-5 h-auto">
             <TabsTrigger value="overview" className="text-xs sm:text-sm py-2">Overview</TabsTrigger>
             <TabsTrigger value="summary" className="text-xs sm:text-sm py-2">Year Summary</TabsTrigger>
             <TabsTrigger value="metrics" className="text-xs sm:text-sm py-2">Performance</TabsTrigger>
+            <TabsTrigger value="daily" className="text-xs sm:text-sm py-2">Daily P&L</TabsTrigger>
             <TabsTrigger value="charts" className="text-xs sm:text-sm py-2">Charts</TabsTrigger>
           </TabsList>
 
           <TabsContent value="overview"><Overview report={report}/></TabsContent>
           <TabsContent value="summary"><YearSummary report={report}/></TabsContent>
           <TabsContent value="metrics"><Performance report={report}/></TabsContent>
+          <TabsContent value="daily"><DailyPerformance name={strategy.name} series={quoteStatus} days={report.curve} /></TabsContent>
           <TabsContent value="charts">
             {(() => {
               const isPositive = report.net >= 0

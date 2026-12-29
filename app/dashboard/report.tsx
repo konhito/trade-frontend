@@ -1,7 +1,9 @@
+import { useRef } from 'react'
 import { Area, AreaChart, Bar, BarChart, CartesianGrid, Cell, Pie, PieChart, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
 import { ChartNoAxesColumn, ChartPie, ChartArea, ChartBar, CalendarDays } from 'lucide-react'
 import type { dashboardReport } from '@/lib/dashboard-report'
 import { ShareCard, useTradeCapital } from './components/performance-card'
+import { ScreenshotButton } from '@/components/screenshot-button'
 import { roi } from '@/lib/dashboard-report'
 import styles from './report.module.css'
 
@@ -34,6 +36,7 @@ function Bars({ data, horizontal = false, monthly = false }: { data: { name: str
 }
 
 export default function Report({ data: d, strategies, today, userId }: { userId: string; data: ReturnType<typeof dashboardReport>, strategies: number, today: string }) {
+  const screenshotTarget = useRef<HTMLElement>(null)
   const trades = useTradeCapital(userId)
   const capital = (strategies && !d.capital) || ((d.closed || d.open) && !trades.amount)
     ? null : (d.capital ?? 0) + (trades.amount ?? 0) || null
@@ -51,15 +54,21 @@ export default function Report({ data: d, strategies, today, userId }: { userId:
     ['Expectancy', d.curve.length ? cash(d.average) : '—', 'Per reporting day', sign(d.average)],
   ]
   const slices = [{ name: 'Winning days', value: d.wins, color: green }, { name: 'Losing days', value: d.losses, color: red }]
-  return <main className={styles.report}>
+  return <main ref={screenshotTarget} className={styles.report}>
     <header>
-      <div className={styles.actions}><h1>Dashboard</h1><ShareCard data={{ ...d, capital }} label="Trades + live strategies" /></div>
+      <div className={styles.actions}>
+        <h1>Dashboard</h1>
+        <ScreenshotButton target={screenshotTarget} filename={'MyTradeJournal-dashboard-' + today} label="Screenshot dashboard" />
+      </div>
       <p>All time through {today} <b>·</b> <a href="/dashboard/trades">Trades {cash(d.tradeNet)}</a> <b>·</b> <a href="/dashboard/strategies">{strategies} strategies {cash(d.strategyNet)}</a>{d.capital && <> <b>·</b> Strategy ROI {roi(d.strategyNet, d.capital)}</>}</p>
     </header>
     {d.skipped > 0 && <p role="alert">{d.skipped} invalid records excluded. Check dates and P&L values.</p>}
     <div className={styles.metrics}>
       {cards.map(([label, value, note, color]) => <section key={label} style={{ borderRight: '3px solid ' + color }}>
-        <h2>{label}</h2>
+        {label === 'Total trades' ? <div className={styles.metricActions}>
+          <h2>{label}</h2>
+          <div data-html2canvas-ignore><ShareCard data={{ ...d, capital }} label="Trades + live strategies" /></div>
+        </div> : <h2>{label}</h2>}
         <strong style={{ color: label === 'Avg win / loss' ? green : ['Net P&L', 'Max drawdown', 'Expectancy'].includes(label) || label.startsWith('Today') ? color : undefined }}>{value}</strong>
         <small style={label === 'Avg win / loss' ? { color: red, fontWeight: 700 } : undefined}>{note}</small>
       </section>)}

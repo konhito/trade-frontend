@@ -95,11 +95,28 @@ function SegmentLeaders({ rows, name, onDetails }: { rows: Row[]; name: string; 
   </section>
 }
 
+const shareableTables = new Set([
+  'Latest reported institutional cash flows',
+  'IPO issues',
+  'Daily pivots and 5 EMA',
+  'India macro releases',
+  'RBI monetary policy calendar',
+  'India Union Budget',
+  'U.S. Federal Reserve calendar',
+  'U.S. inflation and employment releases',
+  'U.S. GDP, income and trade releases',
+  'Exchange holidays',
+  'Quarterly results filings',
+  'Board meetings and results filings',
+  'Upcoming IPO events',
+  'Index option expiry schedule · next 45 days',
+  'Index option expiries in the next 7 days',
+])
+
 function TableView({ table, rows, onDetails }: { table: Table; rows: Row[]; onDetails: (row: Row) => void }) {
   const columns = [...new Set(rows.flatMap(Object.keys))].filter((key) => !privateColumns.has(key))
   return (
-    <ScreenshotSection title={table.title} share={rows.length > 0 &&
-      (table.title === 'Latest reported institutional cash flows' || table.title === 'IPO issues')}
+    <ScreenshotSection title={table.title} share={rows.length > 0 && shareableTables.has(table.title)}
       actionsClassName="px-4 py-3" className="rounded-lg border border-slate-800 bg-[#111a28]">
       <div className="flex flex-wrap items-baseline justify-between gap-2 px-4 py-3">
         <h2 className="text-sm font-semibold">{table.title}</h2>
