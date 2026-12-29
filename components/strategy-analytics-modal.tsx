@@ -1,5 +1,7 @@
 'use client'
 
+import { useRef } from "react"
+import { ScreenshotButton } from "@/components/screenshot-button"
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card"
 import { Badge } from "@/components/ui/badge"
@@ -7,21 +9,25 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { TrendingUp, TrendingDown, DollarSign, Percent, Target, Award, Calendar, BarChart3, Activity, Zap, AlertTriangle } from "lucide-react"
 import { AreaChart, Area, Line, BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer, ReferenceLine, ComposedChart } from "recharts"
 import { format } from 'date-fns'
+import SnapshotActions, { SnapshotBrand } from '@/components/snapshot-actions'
 import { dashboardReport, indiaToday } from '@/lib/dashboard-report'
 import { Overview, Performance, YearSummary } from './report-statistics'
 
 interface StrategyAnalyticsModalProps {
   open: boolean
   onOpenChange: (open: boolean) => void
+  onSeriesChange?: (series: "live" | "backtest") => void
   series?: "live" | "backtest"
   strategy: any
 }
 
-export function StrategyAnalyticsModal({ open, onOpenChange, strategy, series = "live" }: StrategyAnalyticsModalProps) {
+export function StrategyAnalyticsModal({ open, onOpenChange, strategy, series = "live", onSeriesChange }: StrategyAnalyticsModalProps) {
+  const captureTarget = useRef<HTMLDivElement>(null)
   // Early return if no strategy to prevent rendering issues
   if (!strategy) return null
 
   const report = dashboardReport([], [strategy], indiaToday(), series)
+  const quoteStatus = series === 'live' ? 'Live' : 'Backtest'
   const chartData = report.curve.map(day => ({ date: day.name, cumulative: day.balance, daily: day.pnl }))
 
   const getCategoryColor = (category: string) => {
@@ -41,6 +47,7 @@ export function StrategyAnalyticsModal({ open, onOpenChange, strategy, series = 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-[95vw] sm:max-w-4xl lg:max-w-7xl max-h-[95vh] overflow-y-auto bg-background border-border p-2 sm:p-4 lg:p-6">
+        <div ref={captureTarget} className="grid gap-4 rounded-lg bg-background p-2 sm:p-4">
         <DialogHeader className="space-y-3">
           <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
             <DialogTitle className="text-xl sm:text-2xl font-bold text-foreground flex items-center gap-2 sm:gap-3">
@@ -49,6 +56,14 @@ export function StrategyAnalyticsModal({ open, onOpenChange, strategy, series = 
             </DialogTitle>
           </div>
           <div className="flex flex-col sm:flex-row sm:items-center gap-2">
+            <SnapshotBrand status={chartData.length ? quoteStatus : undefined} />
+            {chartData.length > 0 && <ScreenshotButton target={captureTarget}
+              filename={strategy.name.toLowerCase().replace(/[^a-z0-9]+/g, '-') + '-' + series + '-analytics'} />}
+            {onSeriesChange && <select aria-label="Analytics data series" value={series} onChange={event => onSeriesChange(event.target.value === 'live' ? 'live' : 'backtest')}
+              className="rounded-md border bg-background px-2 py-1 text-sm">
+              <option value="live">Live</option>
+              <option value="backtest">Backtest</option>
+            </select>}
             <Badge className={getCategoryColor(strategy.category)}>
               {strategy.category}
             </Badge>
@@ -59,6 +74,11 @@ export function StrategyAnalyticsModal({ open, onOpenChange, strategy, series = 
         </DialogHeader>
 
         <p className="text-sm text-muted-foreground">{series === 'live' ? 'Live' : 'Backtest'} results through {report.today}. Win rate excludes flat days.</p>
+        {open && chartData.length > 0 && <SnapshotActions
+          title={strategy.name + ' · Strategy Analytics'} date={quoteStatus + ' results through ' + report.today}
+          file={strategy.name.toLowerCase().replace(/[^a-z0-9]+/g, '-') + '-' + series + '-analytics'} quoteStatus={quoteStatus}
+          chart={{ rows: chartData, x: 'date', series: [{ key: 'cumulative', label: 'Cumulative P&L (₹)', color: report.net >= 0 ? '#4ade80' : '#fb7185' }] }}
+          blocks={[{ label: 'Performance', lines: ['Net P&L · ₹' + report.net.toLocaleString('en-IN', { maximumFractionDigits: 2 })] }]} />}
         {report.skipped > 0 && <p role="alert">{report.skipped} invalid records excluded.</p>}
         {!chartData.length ? <p className="py-8 text-center">No {series} history through this date.</p> : <Tabs defaultValue="overview" className="mt-4 sm:mt-6">
           <TabsList className="grid w-full grid-cols-2 sm:grid-cols-4 h-auto">
@@ -283,6 +303,7 @@ export function StrategyAnalyticsModal({ open, onOpenChange, strategy, series = 
 
           </TabsContent>
         </Tabs>}
+        </div>
       </DialogContent>
     </Dialog>
   )

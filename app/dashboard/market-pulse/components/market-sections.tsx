@@ -5,7 +5,7 @@ import { ChartSkeleton, MetricSkeleton, TableSkeleton } from '@/app/dashboard/co
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { MarketChart } from './market-chart'
 import { SectionCharts, SectionHighlights } from './market-section-visuals'
-import SnapshotActions from './snapshot-actions'
+import SnapshotActions from '@/components/snapshot-actions'
 import EquityTrend from './equity-trend'
 import IpoHistory from './ipo-history'
 import OptionPositioning from './option-positioning'
@@ -25,6 +25,7 @@ const date = new Intl.DateTimeFormat('en-IN', { timeZone: 'Asia/Kolkata', dateSt
 const number = new Intl.NumberFormat('en-IN', { maximumFractionDigits: 4 })
 const inputClass = 'rounded border border-slate-700 bg-[#0a101a] px-2 py-1.5 text-sm text-slate-100'
 const privateColumns = new Set(['ID', 'Instrument key', 'Sector key'])
+const headlineTables = ['Live market headlines', 'News for tracked equities', 'Moneycontrol headlines', 'ET Markets headlines']
 const newsCategories = ['All', 'Macro', 'Derivatives', 'IPO & Stocks'] as const
 const marketSegments = [
   ['nifty50', 'Nifty 50'], ['midcap', 'Midcap 100'], ['smallcap', 'Smallcap 100'], ['nifty500', 'Nifty 500'], ['cash', 'Cash / most active'],
@@ -284,7 +285,7 @@ export default function MarketSections({ tab, token, backend, refresh, interval 
     && !(tab === 'movers' && table === segmentLevels)
     && !(tab === 'movers' && sector && ['Nifty 50 gainers', 'Nifty 50 losers'].includes(table.title))).map((table) => {
     let rows = table.rows.filter((row) => Object.values(row).some((value) => String(value ?? '').toLowerCase().includes(search.trim().toLowerCase())))
-    if (tab === 'news' && newsCategory !== 'All' && ['Live market headlines', 'News for tracked equities'].includes(table.title)) {
+    if (tab === 'news' && newsCategory !== 'All' && headlineTables.includes(table.title)) {
       rows = rows.filter(row => String(row.Category ?? '').split(' · ').includes(newsCategory))
     }
     if (tab === 'movers' && /^(Nifty .*|NSE cash market) quotes$/.test(table.title)) {
@@ -401,10 +402,10 @@ export default function MarketSections({ tab, token, backend, refresh, interval 
     {tab === 'movers' && moverSelection && universe !== 'nifty50' && <SegmentLeaders
       rows={moverSelection.rows} name={moverSelection.table.title.replace(/ quotes$/, '')} onDetails={setSelected} />}
     <SectionCharts tab={tab} data={data?.tables ?? []} sector={sector} onSector={changeSector} moverRows={moverSelection?.rows} />
-    {data && <SnapshotActions title={tab === 'briefing' ? 'Before the Bell Briefing' : 'Market Pulse · ' + marketTabs.find(([id]) => id === tab)?.[1]}
+    {data && <SnapshotActions title={tab === 'briefing' ? 'Before the Bell Briefing' : 'India Market Pulse · ' + marketTabs.find(([id]) => id === tab)?.[1]}
       date={date.format(new Date(data.checkedAt)) + ' IST'} file={'market-pulse-' + tab}
       blocks={blocks} exportText={exportText} showSummary={tab === 'calendar' || tab === 'briefing'} showPreview={tab === 'briefing'} />}
-    {shown.filter(({ table }) => table !== positioning && table !== ladder).map(({ table, rows }) => tab === 'news' && rows.length > 0 && ['Live market headlines', 'News for tracked equities', 'SEBI notices'].includes(table.title)
+    {shown.filter(({ table }) => table !== positioning && table !== ladder).map(({ table, rows }) => tab === 'news' && rows.length > 0 && (headlineTables.includes(table.title) || table.title === 'SEBI notices')
       ? <NewsCards key={table.title} title={table.title} source={table.source} rows={rows} />
       : <TableView key={table.title} table={table} rows={rows}
       onDetails={row => {
@@ -429,6 +430,11 @@ export default function MarketSections({ tab, token, backend, refresh, interval 
           token={token} instrument={details['Instrument key']} name={String(details.Symbol ?? 'Equity')} />}
         {details && 'GMP (₹)' in details && typeof details.Company === 'string' && <IpoHistory key={details.Company}
           backend={backend} token={token} company={details.Company} />}
+        {details && data && <SnapshotActions title={display(Object.values(details)[0])}
+          date={date.format(new Date(data.checkedAt)) + ' IST'} file={'india-market-pulse-' + tab}
+          blocks={[{ label: sectionTitles[tab], lines: Object.entries(details)
+            .filter(([key, value]) => !privateColumns.has(key) && key !== 'Link' && value !== null)
+            .slice(1, 6).map(([key, value]) => key + ' · ' + display(value)) }]} />}
         <dl className="grid grid-cols-2 gap-3">
           {Object.entries(details ?? {}).filter(([key]) => !privateColumns.has(key) && key !== 'Link').map(([key, value]) => <div key={key} className="rounded-md bg-[#0d1521] p-3">
             <dt className="text-xs text-slate-400">{key}</dt><dd className="mt-1 break-words text-sm tabular-nums">{display(value)}</dd>

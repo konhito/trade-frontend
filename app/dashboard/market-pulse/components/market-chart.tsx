@@ -2,6 +2,8 @@
 
 import { Area, Bar, CartesianGrid, Cell, ComposedChart, Legend, Line, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
 
+import SnapshotActions, { SnapshotBrand } from '@/components/snapshot-actions'
+
 export type MarketRow = Record<string, string | number | null>
 type Series = { key: string; color: string; label?: string; type?: 'line' | 'area' | 'bar'; signed?: boolean; dashed?: boolean }
 
@@ -10,9 +12,9 @@ const grid = '#26364b'
 const format = new Intl.NumberFormat('en-IN', { maximumFractionDigits: 2 })
 const compact = new Intl.NumberFormat('en-IN', { notation: 'compact', maximumFractionDigits: 1 })
 
-export function MarketChart({ title, subtitle, rows, x, series, centered = false, truncateAxis = false, suffix = '', controls, precise = false, tall = false, showLegend = true }: {
+export function MarketChart({ title, subtitle, rows, x, series, centered = false, truncateAxis = false, suffix = '', controls, precise = false, tall = false, showLegend = true, live = false }: {
   title: string; subtitle?: string; rows: MarketRow[]; x: string; series: Series[]; centered?: boolean; truncateAxis?: boolean; suffix?: string
-  controls?: React.ReactNode; precise?: boolean; tall?: boolean; showLegend?: boolean
+  controls?: React.ReactNode; precise?: boolean; tall?: boolean; showLegend?: boolean; live?: boolean
 }) {
   if (!rows.some(row => series.some(item => typeof row[item.key] === 'number'))) return null
   const clearTooltip = { background: '#0c1423', border: '1px solid #334155', borderRadius: 8, color: '#f1f5f9', fontSize: 12 }
@@ -23,7 +25,7 @@ export function MarketChart({ title, subtitle, rows, x, series, centered = false
         <h2 className="text-sm font-semibold text-slate-100">{title}</h2>
         {subtitle && <p className="mt-1 text-xs text-slate-400">{subtitle}</p>}
         </div>
-        {controls}
+        <div className="flex flex-wrap items-center gap-2"><SnapshotBrand status={live ? 'Live' : undefined} />{controls}</div>
       </figcaption>
       <div className={'h-[17rem] min-w-0 px-2 py-3 sm:px-3 ' + (tall ? 'sm:h-[22rem]' : 'sm:h-[19rem]')}>
         <ResponsiveContainer width="100%" height="100%" minWidth={0}>
@@ -51,6 +53,8 @@ export function MarketChart({ title, subtitle, rows, x, series, centered = false
           </ComposedChart>
         </ResponsiveContainer>
       </div>
+      <SnapshotActions compact title={title} date={subtitle ?? 'India Market Pulse'} quoteStatus={live ? 'Live' : undefined}
+        file={title.toLowerCase().replace(/[^a-z0-9]+/g, '-')} chart={{ rows, x, series, suffix }} />
     </figure>
   )
 }

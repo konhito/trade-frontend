@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react'
 import { ChartSkeleton } from '@/app/dashboard/components/data-skeleton'
 import { marketTabs, type MarketTab } from './market-sections'
-import SnapshotActions from './snapshot-actions'
+import SnapshotActions from '@/components/snapshot-actions'
 
 type Block = { label: string; lines: string[] }
 type SnapshotTable = {
@@ -16,8 +16,8 @@ const clock = new Intl.DateTimeFormat('en-IN', { timeZone: 'Asia/Kolkata', dateS
 const day = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Kolkata', year: 'numeric', month: '2-digit', day: '2-digit' })
 const number = new Intl.NumberFormat('en-IN', { maximumFractionDigits: 2 })
 
-export default function MarketSnapshot({ backend, token, tab, overview, checkedAt }: {
-  backend: string; token: string | null; tab: MarketTab; overview: Block[]; checkedAt?: string
+export default function MarketSnapshot({ backend, token, tab, overview, checkedAt, live }: {
+  backend: string; token: string | null; tab: MarketTab; overview: Block[]; checkedAt?: string; live: boolean
 }) {
   const [section, setSection] = useState<MarketTab>(tab)
   const [report, setReport] = useState<{ tables: SnapshotTable[]; checkedAt: string }>()
@@ -60,7 +60,7 @@ export default function MarketSnapshot({ backend, token, tab, overview, checkedA
         {marketTabs.map(([id, name]) => <option key={id} value={id}>{name}</option>)}
       </select>
     </label>
-    {timestamp && blocks.length ? <SnapshotActions title={title} quoteStatus="Live" date={clock.format(new Date(timestamp)) + ' IST'}
+    {timestamp && blocks.length ? <SnapshotActions title={title} quoteStatus={section === 'overview' && live ? 'Live' : undefined} date={clock.format(new Date(timestamp)) + ' IST'}
       file={'market-pulse-' + section + '-' + day.format(new Date(timestamp))} blocks={blocks} showSummary showPreview />
       : !error && !report ? <div role="status" aria-label="Loading the latest snapshot"><ChartSkeleton /></div>
         : <p role="status" className="text-sm text-slate-400">{error ? 'Could not load the section.' : 'No provider records for this section.'}</p>}

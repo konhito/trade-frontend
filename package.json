@@ -92,6 +92,7 @@
     "gray-matter": "^4.0.3",
     "hotkeys-js": "^3.13.9",
     "input-otp": "^1.4.1",
+    "html2canvas": "^1.4.1",
     "jspdf": "^3.0.3",
     "ldrs": "^1.1.7",
     "lowlight": "^3.3.0",

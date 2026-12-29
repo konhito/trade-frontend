@@ -56,6 +56,8 @@ export default function IntradayChart({ backend, token, refresh, interval, onOve
     return Number.isFinite(date.getTime()) ? [{ ...row, Time: time.format(date), 'Previous close': close }] : []
   }) ?? []
   const name = indices.find(([key]) => key === symbol)?.[1]
+  const candleAge = Date.now() - Date.parse(String(rows.at(-1)?.Timestamp ?? ''))
+  const live = !error && !!interval && candleAge >= 0 && candleAge <= 10 * 60_000
   const finalPrice = rows.at(-1)?.Close
   const priceColor = close !== null && typeof finalPrice === 'number' ? (finalPrice < close ? '#fb7185' : '#34d399') : '#38bdf8'
   const controls = <div className="flex flex-wrap gap-1 rounded-md border border-slate-800 bg-[#0f172a] p-1" aria-label="Intraday index">
@@ -71,7 +73,7 @@ export default function IntradayChart({ backend, token, refresh, interval, onOve
       {error && <p role="alert" className="text-xs text-amber-300">Intraday refresh failed.{rows.length > 0 && ' Showing the last snapshot.'}</p>}
       {rows.length ? <MarketChart title={name + ' intraday price action'}
         subtitle={'Upstox · 5-minute closes · ' + session + ' · ' + rows.at(-1)?.Time + ' IST'}
-        rows={rows} x="Time" controls={controls} precise truncateAxis tall
+        rows={rows} x="Time" controls={controls} live={live} precise truncateAxis tall
         series={[{ key: 'Close', color: priceColor, type: 'area' },
           ...(close !== null ? [{ key: 'Previous close', color: '#94a3b8', dashed: true }] : [])]} />
         : <section aria-busy={!table && !error} className="rounded-xl border border-slate-800 bg-[#111a28] p-4">

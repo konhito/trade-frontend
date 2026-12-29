@@ -690,7 +690,7 @@ export default function StrategiesPage() {
                       size="sm" 
                       variant="outline" 
                       className="w-full border-input text-muted-foreground hover:bg-accent hover:text-foreground"
-                      onClick={() => { setAnalyticsStrategy(strategy); setShowAnalyticsModal(true) }}
+                      onClick={() => { setAnalyticsStrategy(strategy); setShowAnalyticsModal(true); void fetchStrategies(true, true) }}
                     >
                       <BarChart3 className="w-4 h-4 mr-2" />
                       Analytics
@@ -870,10 +870,11 @@ export default function StrategiesPage() {
         {/* Strategy Analytics Modal */}
         {analyticsStrategy && (
           <StrategyAnalyticsModal
+            onSeriesChange={setPerformanceSeries}
             series={performanceSeries}
             open={showAnalyticsModal}
             onOpenChange={(open) => { setShowAnalyticsModal(open); if (!open) setAnalyticsStrategy(null) }}
-            strategy={analyticsStrategy}
+            strategy={strategies.find(strategy => strategy.id === analyticsStrategy.id) ?? analyticsStrategy}
           />
         )}
       </div>

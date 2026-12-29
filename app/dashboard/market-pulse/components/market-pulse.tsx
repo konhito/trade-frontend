@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import Link from 'next/link'
 import { Activity, BarChart3, Bell, CalendarDays, Camera, ChartCandlestick, CircleDollarSign, CircleHelp, Coins, Gauge, Globe2, LayoutDashboard, LineChart, Newspaper, RefreshCw, TrendingUp } from 'lucide-react'
 import { Button } from '@/components/ui/button'
@@ -9,6 +9,8 @@ import { useAuth } from '@/context/auth-provider'
 import { DataSkeleton, MetricSkeleton } from '@/app/dashboard/components/data-skeleton'
 import MarketSections, { marketTabs, type MarketTab } from './market-sections'
 import IntradayChart, { type IntradaySymbol, type OverviewTable } from './intraday-chart'
+import { ScreenshotButton } from '@/components/screenshot-button'
+import SnapshotActions from '@/components/snapshot-actions'
 import MarketSnapshot from './market-snapshot'
 import MarketView, { marketViewSignals } from './market-view'
 
@@ -89,6 +91,7 @@ export default function MarketPulse() {
   const [overview, setOverview] = useState<OverviewTable[]>([])
   const [viewTables, setViewTables] = useState<OverviewTable[]>([])
   const [dialog, setDialog] = useState<'guide' | 'snapshot'>()
+  const captureTarget = useRef<HTMLElement>(null)
   const [interval, setIntervalMs] = useState(20_000)
 
   useEffect(() => {
@@ -129,6 +132,10 @@ export default function MarketPulse() {
   const items = snapshot?.instruments ?? []
   const headline = ['Nifty 50', 'Bank Nifty', 'Sensex', 'India VIX'].map(name =>
     items.find(item => item.name === name) ?? { name, symbol: name, quote: null })
+  const live = !!interval && !error && headline.some(({ quote }) => {
+    const age = Date.now() - Date.parse(quote?.asOf ?? '')
+    return age >= 0 && age < 5 * 60_000
+  })
   const sectorMoves = items.filter((item) => item.group === 'Sector')
   const rows = group === 'All' ? items : items.filter((item) => item.group === group)
   const optionRows = overview.find(table => table.title === 'Options positioning')?.rows ?? []
@@ -158,8 +165,18 @@ export default function MarketPulse() {
       : snapshot ? 'Feeds unavailable' : loading && !error ? 'Connecting…' : 'Disconnected'
 
   return (
-    <main className="min-h-full bg-[#0b0f17] p-3 text-slate-100 sm:px-4 sm:py-3">
+    <main ref={captureTarget} className="min-h-full bg-[#0b0f17] p-3 text-slate-100 sm:px-4 sm:py-3">
       <div className="mx-auto max-w-[96rem] space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-700 bg-[#111a28] px-4 py-3">
+          <div className="flex items-center gap-3">
+            <img src="/logo2.png" alt="" width={48} height={48} className="object-contain" />
+            <div>
+              <p className="text-xl font-bold text-white sm:text-2xl">MyTradeJournal</p>
+              <p className="text-xs font-medium text-emerald-300">www.mytradejournal.co.in</p>
+            </div>
+          </div>
+          <span className="text-sm font-semibold text-slate-200">{marketTabs.find(([id]) => id === tab)?.[1]}</span>
+        </div>
         <header className="space-y-3 border-b border-slate-800/80 pb-3">
           <div className="flex min-w-0 items-center gap-3">
             <div className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-gradient-to-br from-blue-600 to-indigo-700 text-white shadow-lg shadow-blue-900/30">
@@ -171,6 +188,7 @@ export default function MarketPulse() {
                 <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-2 py-0.5 text-[11px] font-semibold text-emerald-300">
                   <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" /> NSE · BSE
                 </span>
+                {live && <span className="rounded-full bg-emerald-500/15 px-2 py-1 text-xs font-semibold text-emerald-300">● Live</span>}
                 <MarketClock />
               </div>
               <p className="text-[11px] tabular-nums text-slate-400">
@@ -180,7 +198,8 @@ export default function MarketPulse() {
               </p>
             </div>
           </div>
-          <div className="flex flex-wrap items-center gap-3">
+          <div className="flex flex-wrap items-center gap-3" data-html2canvas-ignore>
+            <ScreenshotButton target={captureTarget} filename={'mytradejournal-market-pulse-' + tab} label="Screenshot this tab" />
             <Button asChild size="sm" variant="outline" className="h-7 border-blue-500/40 bg-blue-500/10 px-2 text-xs text-blue-200 hover:bg-blue-900 hover:text-white">
               <Link href="/dashboard/portfolio">My Portfolio</Link>
             </Button>
@@ -205,6 +224,9 @@ export default function MarketPulse() {
             {zeroDte && <span className="rounded-md border border-amber-500/30 bg-amber-500/10 px-2 py-1 text-xs font-semibold text-amber-200">{zeroDte} · expiry today</span>}
           </div>
         </header>
+        {tab === 'overview' && snapshot && items.some(item => item.quote) && <SnapshotActions
+          compact title="India Market Pulse · Overview" date={ist.format(new Date(snapshot.checkedAt)) + ' IST'}
+          file="india-market-pulse" blocks={overviewBlocks} quoteStatus={live ? 'Live' : undefined} />}
 
         {error && <p role="alert" className="rounded-md border border-amber-900 bg-amber-950/30 p-3 text-sm text-amber-200">{error} {snapshot && 'Showing the last received snapshot.'}</p>}
         {snapshot?.sources.length === 0 && (
@@ -213,7 +235,7 @@ export default function MarketPulse() {
           </p>
         )}
 
-        <nav aria-label="Market sections" className="flex gap-1 overflow-x-auto rounded-lg border border-slate-800 bg-[#111a28] p-1">
+        <nav data-html2canvas-ignore aria-label="Market sections" className="flex gap-1 overflow-x-auto rounded-lg border border-slate-800 bg-[#111a28] p-1">
           {marketTabs.map(([id, label]) => {
             const Icon = tabIcons[id]
             return <button key={id} type="button" aria-current={id === tab ? 'page' : undefined}
@@ -444,7 +466,7 @@ export default function MarketPulse() {
               <li><strong className="text-white">Calendar and Briefing</strong> · check upcoming releases, holidays and expiries before copying the market briefing.</li>
               <li><strong className="text-white">Snapshot</strong> · copy or download the latest figures with their sources.</li>
             </ul> : dialog === 'snapshot' && <MarketSnapshot backend={backend} token={token} tab={tab}
-              overview={overviewBlocks} checkedAt={snapshot?.checkedAt} />}
+              overview={overviewBlocks} checkedAt={snapshot?.checkedAt} live={live} />}
           </DialogContent>
         </Dialog>
       </div>
