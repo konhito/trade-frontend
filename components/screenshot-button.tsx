@@ -4,6 +4,8 @@ import { useRef, useState, type ReactNode, type RefObject } from 'react'
 import { Camera, ImageDown, Share2 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 
+const sectionButton = 'gap-2 border-slate-700 bg-transparent text-slate-100 shadow-none hover:bg-white/5 hover:text-white'
+
 export function ScreenshotButton({ target, filename, label = 'Screenshot', section, live }: {
   target: RefObject<HTMLElement | null>
   filename: string
@@ -25,12 +27,14 @@ export function ScreenshotButton({ target, filename, label = 'Screenshot', secti
       const width = element.offsetWidth
       const height = element.offsetHeight
       const scale = Math.min(2, 8192 / Math.max(width, height), Math.sqrt(12_000_000 / (width * height)))
+      const background = getComputedStyle(element).backgroundColor
+      const captureBackground = section && background === 'rgba(0, 0, 0, 0)' ? '#111827' : background
       const captured = await html2canvas(element, {
-        backgroundColor: getComputedStyle(element).backgroundColor,
+        backgroundColor: captureBackground,
         logging: false,
         scale,
       })
-      const canvas = section ? await brandSection(captured, section, live) : captured
+      const canvas = section ? await brandSection(captured, section, captureBackground, live) : captured
       const blob = await new Promise<Blob | null>(resolve => canvas.toBlob(resolve, 'image/png'))
       if (!blob) throw new Error('Screenshot could not be created')
       const file = new File([blob], filename + '.png', { type: 'image/png' })
@@ -57,10 +61,10 @@ export function ScreenshotButton({ target, filename, label = 'Screenshot', secti
 
   return <div className="inline-flex flex-wrap items-center gap-2" data-html2canvas-ignore>
     {section ? <>
-      <Button type="button" variant="outline" size="sm" className="gap-2" disabled={busy} onClick={() => void capture(true)}>
+      <Button type="button" variant="outline" size="sm" className={sectionButton} disabled={busy} onClick={() => void capture(true)}>
         <Share2 size={14} /> Share image
       </Button>
-      <Button type="button" variant="outline" size="sm" className="gap-2" disabled={busy} onClick={() => void capture()}>
+      <Button type="button" variant="outline" size="sm" className={sectionButton} disabled={busy} onClick={() => void capture()}>
         <ImageDown size={14} /> {busy ? 'Capturing…' : 'Download PNG'}
       </Button>
     </> : <Button type="button" variant="outline" size="sm" className="gap-2" disabled={busy} onClick={() => void capture()}>
@@ -70,7 +74,7 @@ export function ScreenshotButton({ target, filename, label = 'Screenshot', secti
   </div>
 }
 
-async function brandSection(captured: HTMLCanvasElement, section: string, live?: boolean) {
+async function brandSection(captured: HTMLCanvasElement, section: string, background: string, live?: boolean) {
   const logo = new Image()
   logo.src = '/logo2.png'
   await logo.decode()
@@ -79,10 +83,8 @@ async function brandSection(captured: HTMLCanvasElement, section: string, live?:
   canvas.height = captured.height + 106
   const context = canvas.getContext('2d')
   if (!context) throw new Error('Could not render branding')
-  context.fillStyle = '#0b0f17'
+  context.fillStyle = background
   context.fillRect(0, 0, canvas.width, canvas.height)
-  context.fillStyle = '#111a28'
-  context.fillRect(0, 0, canvas.width, 96)
   context.drawImage(logo, 16, 12, 56, 56)
   context.fillStyle = '#f8fafc'
   context.font = 'bold 24px system-ui'
@@ -102,7 +104,7 @@ async function brandSection(captured: HTMLCanvasElement, section: string, live?:
   return canvas
 }
 
-export function ScreenshotSection({ title, live, className, actionsClassName = 'mt-4', share = true, children }: {
+export function ScreenshotSection({ title, live, className = '', actionsClassName = 'pt-4', share = true, children }: {
   title: string
   live?: boolean
   className?: string
@@ -111,9 +113,9 @@ export function ScreenshotSection({ title, live, className, actionsClassName = '
   children: ReactNode
 }) {
   const target = useRef<HTMLElement>(null)
-  return <section ref={target} className={className}>
+  return <section ref={target} className={share ? 'flex min-w-0 flex-col ' + className : className}>
     {children}
-    {share && <div className={actionsClassName} data-html2canvas-ignore>
+    {share && <div className={'mt-auto ' + actionsClassName} data-html2canvas-ignore>
       <ScreenshotButton target={target} filename={'mytradejournal-' + title.toLowerCase().replace(/[^a-z0-9]+/g, '-')}
         section={title} live={live} />
     </div>}
