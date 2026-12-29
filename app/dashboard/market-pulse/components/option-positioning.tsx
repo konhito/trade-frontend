@@ -1,5 +1,6 @@
 'use client'
 
+import { ScreenshotSection } from '@/components/screenshot-button'
 import { useState } from 'react'
 import { Scale, Target } from 'lucide-react'
 import type { MarketRow } from './market-chart'
@@ -36,7 +37,7 @@ export default function OptionPositioning({ rows, ladder, onSelect }: {
   const shown = rows.filter(row => filter === 'all' || labels.find(([key]) => key === filter)?.[1] === row.Index)
 
   return <div className="space-y-4">
-    <section className={shell}>
+    <ScreenshotSection title="Who Is Heavier? Call vs Put Open Interest" share={bias.length > 0} className={shell}>
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div>
           <h2 className="flex items-center gap-2 text-sm font-bold text-white sm:text-base"><Scale size={16} className="text-amber-300" /> Who Is Heavier? Call vs Put Open Interest</h2>
@@ -72,7 +73,7 @@ export default function OptionPositioning({ rows, ladder, onSelect }: {
         })}
       </div>
       <p className="mt-3 text-[11px] text-slate-400">Every open contract has a long and a short side. The split measures outstanding OI by option type.</p>
-    </section>
+    </ScreenshotSection>
     <section className={shell}>
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div>

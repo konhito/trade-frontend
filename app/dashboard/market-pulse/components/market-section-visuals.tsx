@@ -1,5 +1,6 @@
 'use client'
 
+import { ScreenshotSection } from '@/components/screenshot-button'
 import { MarketChart, type MarketRow } from './market-chart'
 
 const colors = { cyan: '#38bdf8', green: '#34d399', red: '#fb7185', violet: '#a78bfa', gold: '#fbbf24' }
@@ -148,7 +149,7 @@ export function SectionCharts({ tab, data, sector, onSector, moverRows }: {
           { key: 'DII net (₹ Cr)', label: 'DII', color: colors.violet, type: 'bar' },
           { key: 'Combined net (₹ Cr)', label: 'Combined', color: colors.green, dashed: true },
         ]} />
-      {derivatives.length > 0 && <section className="rounded-[0.875rem] border border-[#1f2a3d] bg-[#111827] p-4">
+      {derivatives.length > 0 && <ScreenshotSection title="FII net derivatives exposure" className="rounded-[0.875rem] border border-[#1f2a3d] bg-[#111827] p-4">
         <h2 className="text-sm font-semibold">FII net derivatives exposure</h2>
         <p className="mt-1 text-xs text-slate-400">Reported long minus short contracts</p>
         <dl className="mt-3 space-y-2">
@@ -165,7 +166,7 @@ export function SectionCharts({ tab, data, sector, onSector, moverRows }: {
             </div>] : []
           }))}
         </dl>
-      </section>}
+      </ScreenshotSection>}
     </div>
   }
   if (tab === 'technicals') return <MarketChart title="Index trend and 200-day EMA" subtitle="Last 60 completed sessions"
@@ -185,7 +186,7 @@ function SectorHeatmap({ rows, selected, onSelect }: { rows: MarketRow[]; select
   const max = Math.max(1, ...rows.map(row => Math.abs(Number(row['Change %']))))
   const gainers = rows.filter(row => Number(row['Change %']) > 0).length
   const losers = rows.filter(row => Number(row['Change %']) < 0).length
-  return <section className="rounded-xl border border-slate-800 bg-[#111a28] p-4">
+  return <ScreenshotSection title="NSE sectoral heatmap" className="rounded-xl border border-slate-800 bg-[#111a28] p-4">
     <div className="flex flex-wrap items-center justify-between gap-2">
       <h2 className="text-sm font-semibold">NSE sectoral heatmap</h2>
       <p className="text-xs tabular-nums text-slate-400"><span className="text-emerald-300">{gainers} up</span>
@@ -216,5 +217,5 @@ function SectorHeatmap({ rows, selected, onSelect }: { rows: MarketRow[]; select
       })}
     </div>
     <p className="mt-3 text-xs text-slate-400">NSE · {rows[0]['Snapshot (IST)']} IST</p>
-  </section>
+  </ScreenshotSection>
 }

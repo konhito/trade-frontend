@@ -1,5 +1,6 @@
 'use client'
 
+import { ScreenshotSection } from '@/components/screenshot-button'
 import { useEffect, useMemo, useState } from 'react'
 import { ChartSkeleton, MetricSkeleton, TableSkeleton } from '@/app/dashboard/components/data-skeleton'
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog'
@@ -97,7 +98,9 @@ function SegmentLeaders({ rows, name, onDetails }: { rows: Row[]; name: string; 
 function TableView({ table, rows, onDetails }: { table: Table; rows: Row[]; onDetails: (row: Row) => void }) {
   const columns = [...new Set(rows.flatMap(Object.keys))].filter((key) => !privateColumns.has(key))
   return (
-    <section className="rounded-lg border border-slate-800 bg-[#111a28]">
+    <ScreenshotSection title={table.title} share={rows.length > 0 &&
+      (table.title === 'Latest reported institutional cash flows' || table.title === 'IPO issues')}
+      actionsClassName="px-4 py-3" className="rounded-lg border border-slate-800 bg-[#111a28]">
       <div className="flex flex-wrap items-baseline justify-between gap-2 px-4 py-3">
         <h2 className="text-sm font-semibold">{table.title}</h2>
         {table.sourceUrl && /^https:\/\//i.test(table.sourceUrl)
@@ -137,7 +140,7 @@ function TableView({ table, rows, onDetails }: { table: Table; rows: Row[]; onDe
           : table.state === 'unavailable' ? 'The provider is currently unavailable.'
             : table.rows.length ? 'No rows match your search.' : 'The provider returned no records for this selection.'
       }</p>}
-    </section>
+    </ScreenshotSection>
   )
 }
 

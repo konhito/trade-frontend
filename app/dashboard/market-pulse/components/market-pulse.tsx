@@ -9,8 +9,7 @@ import { useAuth } from '@/context/auth-provider'
 import { DataSkeleton, MetricSkeleton } from '@/app/dashboard/components/data-skeleton'
 import MarketSections, { marketTabs, type MarketTab } from './market-sections'
 import IntradayChart, { type IntradaySymbol, type OverviewTable } from './intraday-chart'
-import { ScreenshotButton } from '@/components/screenshot-button'
-import SnapshotActions from '@/components/snapshot-actions'
+import { ScreenshotButton, ScreenshotSection } from '@/components/screenshot-button'
 import MarketSnapshot from './market-snapshot'
 import MarketView, { marketViewSignals } from './market-view'
 
@@ -224,10 +223,6 @@ export default function MarketPulse() {
             {zeroDte && <span className="rounded-md border border-amber-500/30 bg-amber-500/10 px-2 py-1 text-xs font-semibold text-amber-200">{zeroDte} · expiry today</span>}
           </div>
         </header>
-        {tab === 'overview' && snapshot && items.some(item => item.quote) && <SnapshotActions
-          compact title="India Market Pulse · Overview" date={ist.format(new Date(snapshot.checkedAt)) + ' IST'}
-          file="india-market-pulse" blocks={overviewBlocks} quoteStatus={live ? 'Live' : undefined} />}
-
         {error && <p role="alert" className="rounded-md border border-amber-900 bg-amber-950/30 p-3 text-sm text-amber-200">{error} {snapshot && 'Showing the last received snapshot.'}</p>}
         {snapshot?.sources.length === 0 && (
           <p className="rounded-md border border-slate-800 bg-slate-900/60 p-3 text-sm text-slate-300">
@@ -289,7 +284,7 @@ export default function MarketPulse() {
           <IntradayChart key={chartSymbol} symbol={chartSymbol} onSymbol={setChartSymbol} backend={backend}
             token={isAuthenticated ? token : null} refresh={request} interval={interval} onOverview={setOverview} previousCloses={previousCloses} />
           <div className="grid">
-            <section className="rounded-xl border border-slate-800 bg-[#111a28] p-4">
+            <ScreenshotSection title="PCR signal" live={live && optionRows.length > 0} share={optionRows.length > 0} className="rounded-xl border border-slate-800 bg-[#111a28] p-4">
               <h2 className="flex items-center gap-2 text-sm font-semibold"><Gauge size={15} className="text-amber-300" /> PCR signal</h2>
               <p className="mt-2 text-xs leading-relaxed text-slate-400">Put open interest divided by call open interest. Below 0.75 is call-heavy. Above 1.15 is put-heavy.</p>
               {optionRows.length ? <div className="mt-4 space-y-4">
@@ -332,12 +327,12 @@ export default function MarketPulse() {
                 </div>
                 <p className="text-[10px] text-slate-400">NSE{snapshot.breadth.asOf && ` · ${ist.format(new Date(snapshot.breadth.asOf))} IST`}</p>
               </div>}
-            </section>
+            </ScreenshotSection>
           </div>
         </div>}
         {tab === 'overview' && snapshot && <>
           <div className="grid gap-4 lg:grid-cols-3">
-            <section className="rounded-xl border border-slate-800 bg-[#111a28] p-4">
+            <ScreenshotSection title="Market context" live={live} className="rounded-xl border border-slate-800 bg-[#111a28] p-4">
               <div className="flex items-center justify-between gap-2"><h2 className="text-sm font-semibold">Market context</h2>
                 <button type="button" onClick={() => setTab('news')} className="text-xs text-sky-300 underline">Full news</button></div>
               <ul className="mt-3 space-y-3 text-xs leading-relaxed text-slate-300">
@@ -346,7 +341,7 @@ export default function MarketPulse() {
                 {sortedSectors[0] && <li>{sortedSectors[0].name} has the weakest move among tracked sectors at <span className={changeColor(sortedSectors[0].quote?.change)}>{changeText(sortedSectors[0].quote?.change)}</span>.</li>}
                 {combinedFunds !== null && <li>Reported net FII and DII cash flow was <strong>₹{value(combinedFunds)} Cr</strong> on {flowRows[0]?.Date}.</li>}
               </ul>
-            </section>
+            </ScreenshotSection>
             {(['Nifty 50 gainers', 'Nifty 50 losers'] as const).map((title) => {
               const movers = overview.find(table => table.title === title)?.rows ?? []
               return <section key={title} className="rounded-xl border border-slate-800 bg-[#111a28] p-4">
