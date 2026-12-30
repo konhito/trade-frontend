@@ -12,7 +12,8 @@ export function roi(net: number, capital: number | null) {
   return capital && capital > 0 ? (net / capital * 100).toFixed(2) + '%' : '\u2014'
 }
 
-export function dashboardReport(trades: Trade[], strategies: Strategy[], today: string, series: 'live' | 'backtest' = 'live') {
+export function dashboardReport(trades: Trade[], strategies: Strategy[], today: string, series: 'live' | 'backtest' = 'live',
+  options?: { includePositionSnapshots?: boolean }) {
   const daily = new Map<string, number>()
   const snapshotDays = new Set<string>()
   const tradesByDay = new Map<string, { count: number; fees: number }>()
@@ -38,6 +39,21 @@ export function dashboardReport(trades: Trade[], strategies: Strategy[], today: 
   }
 
   for (const trade of trades) {
+    if (options?.includePositionSnapshots && trade.id?.startsWith('position-')) {
+      const date = String(trade.createdAt ?? '').slice(0, 10)
+      if (add(date, trade.pnl, trade.symbol)) {
+        snapshotDays.add(date)
+        tradeNet += Math.round(trade.pnl * 100)
+        if (trade.status.toLowerCase() === 'open') open++
+        else {
+          closed++
+          const day = tradesByDay.get(date) ?? { count: 0, fees: 0 }
+          day.count++
+          tradesByDay.set(date, day)
+        }
+      }
+      continue
+    }
     if (trade.entryDate && trade.entryDate.slice(0, 10) > today) continue
     if (trade.status?.toLowerCase() === 'open' || (trade.exitDate && trade.exitDate.slice(0, 10) > today)) {
       open++

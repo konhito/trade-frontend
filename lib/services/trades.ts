@@ -28,6 +28,14 @@ export async function getTrade(id: string) {
   return apiFetch<{ trade: any }>(`/trades/${encodeURIComponent(id)}`, { token })
 }
 
+export async function importTradePositions(body: { csv: string; reportingDate: string; preview: boolean }) {
+  return apiFetch<{
+    pnl: number
+    imported: number
+    positions: { symbol: string; status: string; quantity: number; pnl: number }[]
+  }>('/trades/import/positions', { method: 'POST', body, token: getAuthToken() })
+}
+
 export async function createTrade(body: { userId: string; symbol: string; status: string; direction?: string; pnl?: number; pnlPercent?: number; strategy?: string; entryDate?: string }) {
   const token = getAuthToken()
   return apiFetch<{ trade: any }>(`/trades`, { method: 'POST', body, token })

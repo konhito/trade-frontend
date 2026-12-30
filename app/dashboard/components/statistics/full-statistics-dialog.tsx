@@ -6,6 +6,7 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, Di
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
+import { ScreenshotSection } from '@/components/screenshot-button'
 import { Overview, Performance, Values, YearSummary, percent, ratio, tone } from '@/components/report-statistics'
 import { useAuth } from '@/context/auth-provider'
 import { useUserStore } from '@/store/user-store'
@@ -17,7 +18,7 @@ import { periodRows, summarize, type Report } from '@/lib/report-periods'
 
 type Period = 'daily' | 'weekly' | 'monthly'
 
-function PeriodTable({ days, period }: { days: Report['curve']; period: Period }) {
+function PeriodTable({ days, period, expand = false }: { days: Report['curve']; period: Period; expand?: boolean }) {
   const rows = periodRows(days, period)
   if (!rows.length) return <p className="py-6 text-center">No results in this range.</p>
   const total = summarize(days)
@@ -27,7 +28,7 @@ function PeriodTable({ days, period }: { days: Report['curve']; period: Period }
       ['Win rate', percent(total.rate)], ['Winning days', total.wins],
       ['Losing days', total.losses], ['Flat days', days.length - total.wins - total.losses],
     ]}/>
-    <div className="max-h-[48vh] overflow-auto rounded-xl border" tabIndex={0} aria-label="Period results">
+    <div className={(expand ? 'overflow-x-auto' : 'max-h-[48vh] overflow-auto') + ' rounded-xl border'} tabIndex={0} aria-label="Period results">
       <table className="w-full whitespace-nowrap text-right text-sm tabular-nums">
         <thead className="sticky top-0 bg-muted"><tr>
           {[period === 'weekly' ? 'Week starting' : 'Period', 'Net P&L', 'Winning days', 'Losing days', 'Win rate', 'Profit factor',
@@ -47,17 +48,18 @@ function PeriodTable({ days, period }: { days: Report['curve']; period: Period }
   </>
 }
 
-function Statistics({ report: d, comparison }: { report: Report; comparison?: ReactNode }) {
+function Statistics({ report: d, comparison, tradesOnly }: { report: Report; comparison?: ReactNode; tradesOnly: boolean }) {
   const [period, setPeriod] = useState<Period>('monthly')
   const [from, setFrom] = useState('')
   const [to, setTo] = useState('')
+  const dateRows = d.curve.filter(row => (!from || row.name >= from) && (!to || row.name <= to))
   const accounts = useUserStore(state => state.accounts)
   const stats = summarize(d.curve)
   const payouts = accounts.filter(account => d.accounts.has(account.number)).flatMap(account =>
     (account.payouts ?? []).filter(p => (!account.resetDate || new Date(p.date) >= new Date(account.resetDate)) &&
       new Date(p.date).getTime() <= Date.parse(d.today + 'T23:59:59.999+05:30')))
   const withdrawn = payouts.reduce((sum, p) => sum + Number(p.amount), 0)
-  return <Tabs defaultValue="overview" className="min-w-0">
+  return <Tabs defaultValue={tradesOnly ? 'bydate' : 'overview'} className="min-w-0">
     <TabsList className={`grid h-auto grid-cols-2 ${comparison ? 'sm:grid-cols-3 lg:grid-cols-6' : 'sm:grid-cols-5'}`}>
       <TabsTrigger value="overview">Overview</TabsTrigger>
       {comparison && <TabsTrigger value="comparison">Comparison</TabsTrigger>}
@@ -90,7 +92,16 @@ function Statistics({ report: d, comparison }: { report: Report; comparison?: Re
         <Button variant="outline" onClick={() => { setFrom(''); setTo('') }}>Clear</Button>
       </div>
       {from && to && from > to ? <p role="alert">The end date must be on or after the start date.</p> :
-        <PeriodTable period="daily" days={d.curve.filter(row => (!from || row.name >= from) && (!to || row.name <= to))}/>}
+        tradesOnly ? <ScreenshotSection title="Trades · Daily P&L" share={dateRows.length > 0}
+          className="gap-3 rounded-xl border bg-card p-3">
+          <h3 className="text-base font-semibold">Daily P&L</h3>
+          {!!dateRows.length && <p className="text-sm text-muted-foreground">
+            {from || dateRows[0].name} to {to || dateRows.at(-1)?.name} · IST
+          </p>}
+          <PeriodTable period="daily" days={dateRows} expand/>
+          {dateRows.some(day => day.includesPositionsSnapshot) &&
+            <p className="text-xs text-muted-foreground">Reported P&L includes broker positions snapshots, which can include open positions.</p>}
+        </ScreenshotSection> : <PeriodTable period="daily" days={dateRows}/>}
     </TabsContent>
     <TabsContent value="performance"><Performance report={d}/></TabsContent>
     <TabsContent value="detailed">
@@ -106,11 +117,12 @@ function Statistics({ report: d, comparison }: { report: Report; comparison?: Re
   </Tabs>
 }
 
-export default function FullStatisticsDialog({ trigger, series = 'live', comparison, strategyReport }: {
+export default function FullStatisticsDialog({ trigger, series = 'live', comparison, strategyReport, tradesOnly = false }: {
   trigger?: ReactNode
   series?: 'live' | 'backtest'
   comparison?: ReactNode
   strategyReport?: Report
+  tradesOnly?: boolean
 }) {
   const { user } = useAuth()
   const [open, setOpen] = useState(false)
@@ -125,26 +137,27 @@ export default function FullStatisticsDialog({ trigger, series = 'live', compari
     setReport(undefined)
     setFailed(false)
     const params = { userId, forceRefresh: true }
-    Promise.all([listTrades(params), listStrategies(params)])
-      .then(([{ trades }, { strategies }]) => {
-        if (active) setReport(dashboardReport(trades, strategies, indiaToday()))
+    Promise.all([listTrades(params), tradesOnly ? null : listStrategies(params)])
+      .then(([{ trades }, strategyData]) => {
+        if (active) setReport(dashboardReport(trades, strategyData?.strategies ?? [], indiaToday(), 'live', { includePositionSnapshots: tradesOnly }))
       }).catch(() => { if (active) setFailed(true) })
     return () => { active = false }
-  }, [open, userId, strategyReport, retry])
+  }, [open, userId, strategyReport, retry, tradesOnly])
 
   return <Dialog open={open} onOpenChange={next => { setOpen(next); if (!next) setReport(undefined) }}>
-    <DialogTrigger asChild>{trigger ?? <Button variant="outline" className="gap-2"><BarChart3 className="h-4 w-4"/>Full Statistics</Button>}</DialogTrigger>
+    <DialogTrigger asChild>{trigger ?? <Button variant="outline" className="gap-2"><BarChart3 className="h-4 w-4"/>{tradesOnly ? 'Analytics' : 'Full Statistics'}</Button>}</DialogTrigger>
     <DialogContent className="max-w-[96vw] lg:max-w-6xl max-h-[90dvh] overflow-y-auto grid-cols-1">
       <DialogHeader>
-        <DialogTitle>Full Statistics</DialogTitle>
+        <DialogTitle>{tradesOnly ? 'Trades Analytics' : 'Full Statistics'}</DialogTitle>
         <DialogDescription>{strategyReport
           ? `${series === 'live' ? 'Live' : 'Backtest'} results for strategies matching your filters`
+          : tradesOnly ? 'Closed trades after commission and imported broker position P&L'
           : 'All closed trades after commission and live strategy results'}. Results are grouped by day. Win rate excludes flat days.</DialogDescription>
       </DialogHeader>
       {failed ? <div role="alert">Unable to load statistics. <Button onClick={() => setRetry(n => n + 1)}>Retry</Button></div>
         : !report ? <p role="status">Loading statistics…</p> : <>
           {report.skipped > 0 && <p role="alert">{report.skipped} invalid records excluded.</p>}
-          {report.curve.length ? <Statistics report={report} comparison={comparison}/> : <p>No realized results through {report.today}.</p>}
+          {report.curve.length ? <Statistics report={report} comparison={comparison} tradesOnly={tradesOnly}/> : <p>No reported results through {report.today}.</p>}
         </>}
     </DialogContent>
   </Dialog>

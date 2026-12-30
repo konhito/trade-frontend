@@ -38,6 +38,7 @@ import { listTrades, createTrade, updateTrade, deleteTrade } from '@/lib/service
 import { dashboardReport, indiaToday } from '@/lib/dashboard-report'
 import { TodayCard, useTradeCapital, TradeCapital } from '../components/performance-card'
 import FullStatisticsDialog from '../components/statistics/full-statistics-dialog'
+import { PositionsImport } from './positions-import'
 
 export default function TradesPage() {
   const { effectiveTheme } = useTheme()
@@ -378,7 +379,7 @@ export default function TradesPage() {
     return matchesSearch && matchesStatus && matchesStrategy
   })
 
-  const report = dashboardReport(filteredTrades, [], indiaToday())
+  const report = dashboardReport(filteredTrades, [], indiaToday(), 'live', { includePositionSnapshots: true })
   const capital = useTradeCapital(String(user?.id ?? ''))
   const totalPnL = report.net
   const winRate = trades.length ? trades.filter(trade => trade.pnl > 0).length / trades.length * 100 : 0
@@ -450,10 +451,11 @@ export default function TradesPage() {
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div>
             <h1 className="text-2xl sm:text-3xl font-bold text-foreground">Manual Trades</h1>
-            <p className="text-sm sm:text-base text-muted-foreground">Manually enter stock trades, buying and selling</p>
+            <p className="text-sm sm:text-base text-muted-foreground">Enter trades or import broker positions.</p>
           </div>
-          <div className="flex items-center space-x-2 sm:space-x-4">
-              <FullStatisticsDialog />
+          <div className="flex flex-wrap items-center gap-2 sm:gap-4">
+              <FullStatisticsDialog tradesOnly />
+              {user?.id && <PositionsImport onImported={() => { void loadTrades(true); void refreshTrades(true) }} />}
               <Button 
                 variant="outline" 
                 onClick={handleRefresh}
@@ -695,13 +697,13 @@ export default function TradesPage() {
                   </div>
                   
                   <div className="text-left sm:text-right text-xs sm:text-sm text-muted-foreground">
-                    <div>Entry: ₹{trade.entryPrice}</div>
+                    {trade.id.startsWith('position-') ? <div>Position snapshot</div> : <div>Entry: ₹{trade.entryPrice}</div>}
                     {trade.exitPrice > 0 && <div>Exit: ₹{trade.exitPrice}</div>}
                     <div>Qty: {trade.quantity}</div>
                   </div>
                   
                   <div className="text-left sm:text-right text-xs sm:text-sm text-muted-foreground">
-                    <div>{trade.entryDate}</div>
+                    <div>{trade.id.startsWith('position-') ? String(trade.createdAt ?? '').slice(0, 10) : trade.entryDate}</div>
                     {trade.exitDate && <div>{trade.exitDate}</div>}
                   </div>
                   
@@ -1122,7 +1124,7 @@ export default function TradesPage() {
               {selectedTrade.notes && (
                 <div>
                   <Label className="text-sm font-medium text-muted-foreground">Notes</Label>
-                  <p className="mt-1 p-3 bg-muted rounded-md">{selectedTrade.notes}</p>
+                  <p className="mt-1 whitespace-pre-wrap break-words rounded-md bg-muted p-3">{selectedTrade.notes}</p>
                 </div>
               )}
               
