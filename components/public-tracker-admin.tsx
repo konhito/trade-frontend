@@ -17,7 +17,28 @@ const panel = 'rounded-2xl border border-[#e1e8df] bg-white p-5 shadow-[0_8px_24
 const field = 'w-full rounded-xl border border-[#d9e3d9] bg-white px-3 py-2.5 text-sm text-[#173126] outline-none focus:border-[#27865f] focus:ring-2 focus:ring-[#27865f]/15'
 const button = 'inline-flex items-center justify-center gap-2 rounded-xl bg-[#1c7c55] px-4 py-2.5 text-sm font-bold text-white transition hover:bg-[#176b49] disabled:cursor-wait disabled:opacity-50'
 
+async function prepareLogo(file: File) {
+  if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type) || file.size > 5 * 1024 * 1024) {
+    throw new Error('Choose a PNG, JPEG or WebP file up to 5 MB.')
+  }
+  const image = await createImageBitmap(file)
+  try {
+    const canvas = document.createElement('canvas')
+    const scale = Math.min(1, 160 / Math.max(image.width, image.height))
+    canvas.width = Math.max(1, Math.round(image.width * scale))
+    canvas.height = Math.max(1, Math.round(image.height * scale))
+    const context = canvas.getContext('2d')
+    if (!context) throw new Error('Image processing unavailable.')
+    context.drawImage(image, 0, 0, canvas.width, canvas.height)
+    return canvas.toDataURL('image/webp', 0.94)
+  } finally {
+    image.close()
+  }
+}
+
 export default function PublicTrackerAdmin() {
+  const [processingLogo, setProcessingLogo] = useState(false)
+  const [logoError, setLogoError] = useState('')
   const [data, setData] = useState<TrackerData | null>(null)
   const [strategy, setStrategy] = useState<StrategyForm>(blankStrategy)
   const [strategyId, setStrategyId] = useState<number | null>(null)
@@ -95,6 +116,7 @@ export default function PublicTrackerAdmin() {
 
   async function submitSettings(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
+    if (processingLogo) return
     setSaving(true)
     setMessage('')
     try {
@@ -226,9 +248,36 @@ export default function PublicTrackerAdmin() {
           <div className="mt-4 grid gap-3 md:grid-cols-3">
             <label className="grid gap-1.5 text-xs font-semibold text-[#52645a]">Page title<input required maxLength={191} className={field} value={settings.title} onChange={(event) => setSettings({ ...settings, title: event.target.value })} /></label>
             <label className="grid gap-1.5 text-xs font-semibold text-[#52645a]">Contact link<input type="url" className={field} value={settings.contactUrl} onChange={(event) => setSettings({ ...settings, contactUrl: event.target.value })} placeholder="https://…" /></label>
-            <label className="grid gap-1.5 text-xs font-semibold text-[#52645a]">Logo image URL<input className={field} value={settings.logoUrl} onChange={(event) => setSettings({ ...settings, logoUrl: event.target.value })} placeholder="/tracker-logo.png" /></label>
+            <div className="grid min-w-0 gap-2 text-xs font-semibold text-[#52645a]">
+              <div className="flex flex-wrap items-center gap-3">
+                {settings.logoUrl && <img className="h-12 w-12 rounded-xl object-contain" src={settings.logoUrl} alt="Logo preview" />}
+                <label className={button + ' relative overflow-hidden focus-within:ring-2'}>
+                  {processingLogo ? 'Preparing…' : 'Upload logo'}
+                  <input className="absolute inset-0 h-full w-full cursor-pointer opacity-0" type="file" accept="image/png,image/jpeg,image/webp" disabled={saving || processingLogo} onChange={async (event) => {
+                    const file = event.target.files?.[0]
+                    if (!file) return
+                    event.target.value = ''
+                    setProcessingLogo(true)
+                    setLogoError('')
+                    setMessage('')
+                    try {
+                      const logoUrl = await prepareLogo(file)
+                      setSettings(current => ({ ...current, logoUrl }))
+                    } catch (error) {
+                      setLogoError(error instanceof DOMException ? 'Could not read this image.' : error instanceof Error ? error.message : 'Could not prepare logo.')
+                    } finally {
+                      setProcessingLogo(false)
+                    }
+                  }} />
+                </label>
+                {settings.logoUrl && <button type="button" disabled={processingLogo || saving} onClick={() => { setSettings({ ...settings, logoUrl: '' }); setLogoError('') }}>Remove logo</button>}
+              </div>
+              <span>PNG, JPEG or WebP up to 5 MB</span>
+              {logoError && <span role="alert" className="text-red-700">{logoError}</span>}
+              <label className="grid gap-1.5">Or use a logo URL<input className={field} disabled={processingLogo || saving} value={settings.logoUrl.startsWith('data:') ? '' : settings.logoUrl} onChange={(event) => { setSettings({ ...settings, logoUrl: event.target.value }); setLogoError('') }} placeholder="/tracker-logo.png" /></label>
+            </div>
           </div>
-          <div className="mt-4 flex flex-wrap items-center justify-between gap-3"><p className="text-xs text-[#75827a]">Use a site-relative path for an image shipped in <code className="rounded bg-[#f1f5ef] px-1 py-0.5">public/</code>, or an HTTPS image URL.</p><button className={button} disabled={saving}><Save size={16} /> Save page settings</button></div>
+          <div className="mt-4 flex flex-wrap items-center justify-between gap-3"><p className="text-xs text-[#75827a]">Save page settings to publish your changes.</p><button className={button} disabled={saving || processingLogo}><Save size={16} /> Save page settings</button></div>
         </form>
 
         <section className={`${panel} mt-4`}>
