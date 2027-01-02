@@ -88,8 +88,7 @@ function Sheet({
 
 export default function AcademyReader({ url, title }: { url: string; title: string }) {
   const [doc, setDoc] = useState<DocumentHandle>()
-  // The original lessons have a title sheet before the teaching material.
-  const [number, setNumber] = useState(/^\/academy\/topic-\d{2}\.pdf$/.test(url) ? 2 : 1)
+  const [number, setNumber] = useState(1)
   const [zoom, setZoom] = useState(100)
   const [failed, setFailed] = useState(false)
   const [focus, setFocus] = useState(false)
@@ -97,7 +96,6 @@ export default function AcademyReader({ url, title }: { url: string; title: stri
   const viewport = useRef<HTMLDivElement>(null)
   const pages = useRef<HTMLDivElement>(null)
   const anchor = useRef({ page: number, offset: 0 })
-  const initialPage = useRef(number)
   useEffect(() => {
     let disposed = false
     let task: { promise: Promise<DocumentHandle>; destroy: () => Promise<void> } | undefined
@@ -130,7 +128,7 @@ export default function AcademyReader({ url, title }: { url: string; title: stri
 
   useLayoutEffect(() => {
     if (!doc) return
-    jump(initialPage.current)
+    jump(1)
   }, [doc])
 
   useLayoutEffect(() => {
