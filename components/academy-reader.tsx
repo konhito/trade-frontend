@@ -1,12 +1,13 @@
 'use client'
 
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
-import { ChevronLeft, ChevronRight, Minus, Plus, Maximize2, Minimize2, Scan } from 'lucide-react'
+import { ChevronLeft, ChevronRight, Download, Minus, Plus, Maximize2, Minimize2, Scan } from 'lucide-react'
 
 // Self-host matching PDF.js and worker versions so the course doesn't depend on a CDN.
 const runtime = '/pdfjs-5.4.624'
 type DocumentHandle = {
   numPages: number
+  getData: () => Promise<Uint8Array>
   getPage: (page: number) => Promise<{
     getViewport: (options: { scale: number }) => { width: number; height: number }
     render: (options: object) => { promise: Promise<void>; cancel: () => void }
@@ -15,7 +16,7 @@ type DocumentHandle = {
 }
 
 const control =
-  'grid size-8 place-items-center rounded-lg hover:bg-white/15 disabled:opacity-30 disabled:cursor-default focus-visible:ring-2'
+  'grid size-7 sm:size-8 place-items-center rounded-lg hover:bg-white/15 disabled:opacity-30 disabled:cursor-default focus-visible:ring-2'
 
 function Sheet({
   doc,
@@ -93,6 +94,7 @@ export default function AcademyReader({ url, title }: { url: string; title: stri
   const [failed, setFailed] = useState(false)
   const [focus, setFocus] = useState(false)
   const [fit, setFit] = useState(false)
+  const [downloadState, setDownloadState] = useState<'idle' | 'saving' | 'error'>('idle')
   const viewport = useRef<HTMLDivElement>(null)
   const pages = useRef<HTMLDivElement>(null)
   const anchor = useRef({ page: number, offset: 0 })
@@ -116,6 +118,25 @@ export default function AcademyReader({ url, title }: { url: string; title: stri
       void task?.destroy()
     }
   }, [url])
+
+  async function downloadPdf() {
+    if (!doc) return
+    setDownloadState('saving')
+    try {
+      // Use PDF.js bytes so downloads also work for cross-origin admin uploads.
+      const bytes = await doc.getData()
+      const link = document.createElement('a')
+      link.download = title.replace(/[\\/:*?"<>|]/g, '-').replace(/\.pdf$/i, '') + '.pdf'
+      link.href = URL.createObjectURL(new Blob([bytes.slice()], { type: 'application/pdf' }))
+      document.body.appendChild(link)
+      link.click()
+      link.remove()
+      setTimeout(() => URL.revokeObjectURL(link.href), 60000)
+      setDownloadState('idle')
+    } catch {
+      setDownloadState('error')
+    }
+  }
 
   function jump(page: number, offset = 0) {
     const root = viewport.current
@@ -184,8 +205,8 @@ export default function AcademyReader({ url, title }: { url: string; title: stri
           >
             <ChevronLeft size={17} />
           </button>
-          <span aria-live="polite">
-            Page {number} / {doc?.numPages ?? '…'}
+          <span aria-live="polite" className="whitespace-nowrap">
+            <span className="max-sm:sr-only">Page </span>{number} / {doc?.numPages ?? '…'}
           </span>
           <button
             className={control}
@@ -240,6 +261,15 @@ export default function AcademyReader({ url, title }: { url: string; title: stri
           </button>
           <button
             className={control}
+            title="Download PDF"
+            aria-label="Download PDF"
+            disabled={!doc || downloadState === 'saving'}
+            onClick={downloadPdf}
+          >
+            <Download size={16} />
+          </button>
+          <button
+            className={control}
             title={focus ? 'Exit focus mode' : 'Focus mode'}
             aria-label={focus ? 'Exit focus mode' : 'Focus mode'}
             onClick={() => setFocus(!focus)}
@@ -248,6 +278,9 @@ export default function AcademyReader({ url, title }: { url: string; title: stri
           </button>
         </div>
       </div>
+      {downloadState === 'error' && (
+        <p role="alert" className="px-3 py-1 text-xs">Couldn’t download this PDF. Please try again.</p>
+      )}
       <div
         ref={viewport}
         tabIndex={0}
