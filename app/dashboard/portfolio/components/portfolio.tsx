@@ -117,8 +117,8 @@ function PortfolioWorkspace({ token }: { token: string }) {
           <span className="grid h-11 w-11 shrink-0 place-items-center rounded-xl border border-blue-400/30 bg-blue-500/15 text-blue-200">
             <BriefcaseBusiness size={21} aria-hidden />
           </span>
-          <div><h1 className="text-3xl font-bold tracking-tight sm:text-4xl">My Portfolio</h1>
-            <p className="mt-1 text-xs text-slate-300 sm:text-sm">Track and compare your saved NSE and BSE companies</p></div>
+          <div><h1 className="text-3xl font-bold tracking-tight text-white sm:text-4xl">My Portfolio</h1>
+            <p className="mt-1 text-sm text-slate-300 sm:text-base">Add your stocks and track your portfolio in one place</p></div>
         </div>
         <div className="flex flex-wrap items-center gap-2">
           <Button type="button" variant="outline" onClick={() => { history.retry(); void refresh() }} disabled={loading} className="border-slate-600 bg-[#16243a] text-slate-100 hover:bg-slate-700 hover:text-white">

@@ -14,7 +14,7 @@ const shade = (n: number) => n < 0 ? '#ff796b' : n > 0 ? '#42d6a1' : '#d3d9e5'
 async function drawCard(data: ReportData, label: string, capital: number | null, showCapital = true) {
   const logo = new Image()
   logo.src = '/logo2.png'
-  await logo.decode()
+  const hasLogo = await logo.decode().then(() => true, () => false)
   const canvas = document.createElement('canvas')
   canvas.width = 1440
   canvas.height = 760
@@ -26,8 +26,8 @@ async function drawCard(data: ReportData, label: string, capital: number | null,
     ctx.fillStyle = color
     ctx.fillText(value, x, y, max)
   }
-  ctx.drawImage(logo, 52, 42, 88, 88)
-  text('MyTradeJournal', 150, 98, 34, 'white')
+  if (hasLogo) ctx.drawImage(logo, 52, 42, 88, 88)
+  text('MyTradeJournal', hasLogo ? 150 : 64, 98, 34, 'white')
   const title = label.endsWith('/ Live') ? label.slice(0, -4) : label
   text(title, 64, 197, 28, '#c5cee0', 580)
   if (title !== label) text('Live', 64 + ctx.measureText(title).width, 197, 28, '#4ade80')
@@ -64,45 +64,52 @@ async function drawCard(data: ReportData, label: string, capital: number | null,
     text(key, 64 + i * step, 639, 21)
     text(value, 64 + i * step, 701, 38, 'white', max)
   })
-  return canvas.toDataURL('image/png')
+  return new Promise<Blob>((resolve, reject) => {
+    canvas.toBlob(blob => blob ? resolve(blob) : reject(new Error('PNG encoding failed')), 'image/png')
+  })
 }
 
 export function ShareCard({ data, label }: { data: ReportData; label: string }) {
   const [open, setOpen] = useState(false)
   const [showCapital, setShowCapital] = useState(true)
-  const [image, setImage] = useState('')
+  const [card, setCard] = useState<{ url: string; file: File; data: ReportData; label: string; showCapital: boolean }>()
   const [error, setError] = useState('')
-  const [busy, setBusy] = useState(false)
   const filename = 'MyTradeJournal-' + data.today + '.png'
+  const image = card?.data === data && card.label === label && card.showCapital === showCapital ? card : undefined
   useEffect(() => {
     if (!open) return
     let active = true
-    setBusy(true)
+    let url = ''
+    setCard(undefined)
     setError('')
     drawCard(data, label, data.capital, showCapital)
-      .then(url => { if (active) setImage(url) })
+      .then(blob => {
+        if (!active) return
+        url = URL.createObjectURL(blob)
+        setCard({ url, file: new File([blob], filename, { type: 'image/png' }), data, label, showCapital })
+      })
       .catch(() => { if (active) setError('Could not create the card. Please retry.') })
-      .finally(() => { if (active) setBusy(false) })
-    return () => { active = false }
-  }, [open, showCapital, data, label])
+    return () => {
+      active = false
+      if (url) URL.revokeObjectURL(url)
+    }
+  }, [open, showCapital, data, label, filename])
   async function share() {
     if (!image) return
     try {
-      const blob = await (await fetch(image)).blob()
-      const file = new File([blob], filename, { type: 'image/png' })
-      await navigator.share({ files: [file] })
+      await navigator.share({ files: [image.file] })
     } catch (e) {
       if ((e as Error).name !== 'AbortError') setError('Sharing unavailable. Download the PNG instead.')
     }
   }
   return <>
-    <Button type="button" variant="outline" size="sm" className="gap-1 px-2 text-xs" disabled={busy && !open} onClick={() => setOpen(true)}>
+    <Button type="button" variant="outline" size="sm" className="gap-1 px-2 text-xs" onClick={() => setOpen(true)}>
       <Camera size={16}/>Share today
     </Button>
-    <Dialog open={open} onOpenChange={next => { setOpen(next); if (!next) { setImage(''); setError('') } }}>
-      <DialogContent className="max-w-3xl">
+    <Dialog open={open} onOpenChange={next => { setOpen(next); if (!next) { setCard(undefined); setError('') } }}>
+      <DialogContent className="max-h-[92dvh] max-w-3xl overflow-y-auto">
         <DialogTitle>Today’s performance</DialogTitle>
-        {image ? <img className="rounded-xl w-full" src={image} alt={label + ' today ' + rupees(data.todayNet)}/>
+        {image ? <img className="rounded-xl w-full" src={image.url} alt={label + ' today ' + rupees(data.todayNet)}/>
           : !error && <p role="status" className="py-12 text-center text-sm text-muted-foreground">Preparing card…</p>}
         <div className="flex flex-wrap items-center justify-between gap-3">
           <label className="flex items-center gap-2 text-sm cursor-pointer select-none">
@@ -110,11 +117,11 @@ export function ShareCard({ data, label }: { data: ReportData; label: string }) 
             <span>Show capital</span>
           </label>
           <div className="flex flex-wrap justify-end gap-2">
-            {typeof navigator !== 'undefined' && !!navigator.share && (
-              <Button variant="outline" disabled={!image || busy} onClick={share}><Share2 size={16} className="mr-2"/>Share</Button>
+            {image && navigator.canShare?.({ files: [image.file] }) && (
+              <Button variant="outline" onClick={share}><Share2 size={16} className="mr-2"/>Share</Button>
             )}
             {image ? (
-              <Button asChild><a href={image} download={filename}><Download size={16} className="mr-2"/>Download PNG</a></Button>
+              <Button asChild><a href={image.url} download={filename}><Download size={16} className="mr-2"/>Download PNG</a></Button>
             ) : (
               <Button disabled><Download size={16} className="mr-2"/>Download PNG</Button>
             )}

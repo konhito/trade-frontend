@@ -19,6 +19,7 @@ import {
   Menu,
   Settings,
   BookOpen,
+  GraduationCap,
   LineChart,
   BriefcaseBusiness,
   TrendingUp,
@@ -45,6 +46,9 @@ export function DashboardLayout({ children }: DashboardLayoutProps) {
   const { isAuthenticated, isLoading, user, logout } = useAuth();
   const router = useRouter();
   const pathname = usePathname();
+  const academyPreview = process.env.NODE_ENV === "development" &&
+    pathname === "/dashboard/academy" && typeof window !== "undefined" &&
+    ["127.0.0.1", "localhost", "[::1]"].includes(window.location.hostname);
   const overview = pathname === "/dashboard";
   const [activeItem, setActiveItem] = useState("dashboard");
   const [sidebarOpen, setSidebarOpen] = useState(false);
@@ -63,7 +67,7 @@ export function DashboardLayout({ children }: DashboardLayoutProps) {
 
   // Redirect to signin if not authenticated (but wait if we have a fresh OAuth token)
   useEffect(() => {
-    if (!isLoading && !isAuthenticated) {
+    if (!academyPreview && !isLoading && !isAuthenticated) {
       const token =
         typeof window !== "undefined" ? localStorage.getItem("token") : null;
       const isFreshOAuthToken =
@@ -108,7 +112,7 @@ export function DashboardLayout({ children }: DashboardLayoutProps) {
         return () => clearTimeout(timeout);
       }
     }
-  }, [isAuthenticated, isLoading, router, pathname]);
+  }, [isAuthenticated, isLoading, router, pathname, academyPreview]);
 
   const navigationItems = [
     { name: "Dashboard", icon: Clock, id: "dashboard", path: "/dashboard" },
@@ -147,6 +151,7 @@ export function DashboardLayout({ children }: DashboardLayoutProps) {
     },
     { name: "Tools", icon: Hammer, id: "tools", path: "/dashboard/tools" },
     { name: "Profile", icon: User, id: "profile", path: "/dashboard/profile" },
+    { name: "Academy", icon: GraduationCap, id: "academy", path: "/dashboard/academy" },
     {
       name: "How to Use",
       icon: BookOpen,
@@ -226,7 +231,7 @@ export function DashboardLayout({ children }: DashboardLayoutProps) {
 
   // Don't render dashboard if not authenticated (redirect will happen)
   // But wait a bit longer if we have a fresh OAuth token
-  if (!isAuthenticated) {
+  if (!isAuthenticated && !academyPreview) {
     const token =
       typeof window !== "undefined" ? localStorage.getItem("token") : null;
     const isFreshOAuthToken =

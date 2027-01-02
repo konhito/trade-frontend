@@ -4,10 +4,11 @@ import { useEffect, useState } from 'react'
 import { Button } from '@/components/ui/button'
 import BacktestAdmin from '@/components/backtest-admin'
 import PublicTrackerAdmin from '@/components/public-tracker-admin'
+import AcademyAdmin from '@/components/academy-admin'
 import { trackerApiBase } from '@/lib/public-tracker'
 import PlatformDashboard from './platform/platform-dashboard'
 
-const sections = ['Tracker', 'Backtest reports', 'Users & portfolios'] as const
+const sections = ['Tracker', 'Finance Academy', 'Backtest reports', 'Users & portfolios'] as const
 type Session = { email: string }
 
 export default function AdminConsole() {
@@ -71,6 +72,7 @@ export default function AdminConsole() {
       {message && <p role="alert">{message}</p>}
     </header>
     {section === 'Tracker' && <PublicTrackerAdmin />}
+    {section === 'Finance Academy' && <AcademyAdmin />}
     {section === 'Backtest reports' && <div className="mx-auto max-w-7xl px-4 sm:px-6"><BacktestAdmin /></div>}
     {section === 'Users & portfolios' && <PlatformDashboard />}
   </main>

@@ -25,7 +25,9 @@ export function ScreenshotButton({ target, filename, label = 'Screenshot', secti
       const { default: html2canvas } = await import('html2canvas')
       await document.fonts.ready
       const width = element.offsetWidth
-      const height = element.offsetHeight
+      const brandHeight = element.querySelector('[data-capture-brand]') ? 90 : 0
+      const height = Array.from(element.querySelectorAll<HTMLElement>('[data-capture-expand]'))
+        .reduce((total, node) => total + Math.max(0, node.scrollHeight - node.clientHeight), element.offsetHeight + brandHeight)
       const scale = Math.min(2, 8192 / Math.max(width, height), Math.sqrt(12_000_000 / (width * height)))
       const { backgroundColor: background, color } = getComputedStyle(element)
       const captureBackground = section && background === 'rgba(0, 0, 0, 0)' ? '#111827' : background
@@ -33,6 +35,17 @@ export function ScreenshotButton({ target, filename, label = 'Screenshot', secti
         backgroundColor: captureBackground,
         logging: false,
         scale,
+        onclone: (_, clone) => {
+          const brand = clone.querySelector<HTMLElement>('[data-capture-brand]')
+          if (brand) brand.style.display = 'flex'
+          // Expand only the exported copy. Keep the user's chart scroll position intact.
+          clone.querySelectorAll<HTMLElement>('[data-capture-expand]').forEach(node => {
+            node.scrollTop = 0
+            node.style.height = 'auto'
+            node.style.overflow = 'visible'
+          })
+          clone.querySelectorAll('.recharts-tooltip-wrapper').forEach(node => node.remove())
+        },
       })
       const canvas = section ? await brandSection(captured, section, captureBackground, color, live) : captured
       const blob = await new Promise<Blob | null>(resolve => canvas.toBlob(resolve, 'image/png'))

@@ -56,6 +56,11 @@ export default function Report({ data: d, strategies, today, userId }: { userId:
   const slices = [{ name: 'Winning days', value: d.wins, color: green }, { name: 'Losing days', value: d.losses, color: red }]
   return <main ref={screenshotTarget} className={styles.report}>
     <header>
+      <div data-capture-brand className={styles.exportBrand} aria-hidden="true">
+        <img src="/logo2.png" width={52} height={52} alt="" />
+        <div><strong>MyTradeJournal</strong><small>www.mytradejournal.co.in</small></div>
+        <span>{today} · IST</span>
+      </div>
       <div className={styles.actions}>
         <h1>Dashboard</h1>
         <ScreenshotButton target={screenshotTarget} filename={'MyTradeJournal-dashboard-' + today} label="Screenshot dashboard" />
@@ -102,7 +107,7 @@ export default function Report({ data: d, strategies, today, userId }: { userId:
             <div><strong>{rate}</strong><small>{d.wins}W / {d.losses}L</small></div>
           </div>
         </section>
-        <section><h2><ChartBar />P&L by symbol & strategy</h2><div className={styles.scroll} tabIndex={0} aria-label="All symbols and strategies"><Bars data={d.sources} horizontal /></div></section>
+        <section><h2><ChartBar />P&L by symbol & strategy</h2><div data-capture-expand className={styles.scroll} tabIndex={0} aria-label="All symbols and strategies"><Bars data={d.sources} horizontal /></div></section>
         <section><h2><CalendarDays />P&L by weekday</h2><Bars data={d.weekdays} /></section>
       </div>
       <p>Daily results combine closed trades after commission and live strategy P&L. Win rate excludes flat days. Backtests are excluded.</p>

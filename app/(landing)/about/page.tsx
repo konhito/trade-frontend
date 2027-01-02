@@ -111,6 +111,11 @@ export default function AboutPage() {
             </ul>
           </CardContent>
         </Card>
+
+        <section className="md:col-span-2 border-t pt-5 text-sm">
+          <h2 className="font-semibold">Built by Aditya Singh</h2>
+          <p className="mt-1 text-muted-foreground">BTech CSE</p>
+        </section>
       </div>
     </div>
   )

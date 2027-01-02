@@ -1,0 +1,186 @@
+[
+  {
+    "id": 1,
+    "title": "Mutual Fund Basics",
+    "summary": "NAV, units, SIP and how to start",
+    "url": "/academy/topic-01.pdf",
+    "pages": 5,
+    "visual": ""
+  },
+  {
+    "id": 2,
+    "title": "Types of Mutual Funds",
+    "summary": "Equity, debt, hybrid, life cycle and other funds",
+    "url": "/academy/topic-02.pdf",
+    "pages": 5,
+    "visual": ""
+  },
+  {
+    "id": 3,
+    "title": "How to Choose a Mutual Fund",
+    "summary": "Checks, ratios, tax and mistakes",
+    "url": "/academy/topic-03.pdf",
+    "pages": 6,
+    "visual": ""
+  },
+  {
+    "id": 4,
+    "title": "Portfolio Building",
+    "summary": "Salary, SIP, allocation, stocks, gold and silver",
+    "url": "/academy/topic-04.pdf",
+    "pages": 10,
+    "visual": ""
+  },
+  {
+    "id": 5,
+    "title": "Finance Learning Roadmap",
+    "summary": "Beginner, intermediate and advanced",
+    "url": "/academy/topic-05.pdf",
+    "pages": 5,
+    "visual": ""
+  },
+  {
+    "id": 6,
+    "title": "Daily Money Skills",
+    "summary": "Budget, insurance, loans, tax and safety",
+    "url": "/academy/topic-06.pdf",
+    "pages": 7,
+    "visual": ""
+  },
+  {
+    "id": 7,
+    "title": "Stock Market Basics",
+    "summary": "Shares, accounts and orders",
+    "url": "/academy/topic-07.pdf",
+    "pages": 3,
+    "visual": ""
+  },
+  {
+    "id": 8,
+    "title": "Fundamental Analysis",
+    "summary": "Statements and ratios",
+    "url": "/academy/topic-08.pdf",
+    "pages": 3,
+    "visual": ""
+  },
+  {
+    "id": 9,
+    "title": "Candlestick Patterns",
+    "summary": "Reading candles, buy and exit examples",
+    "url": "/academy/topic-09.pdf",
+    "pages": 6,
+    "visual": ""
+  },
+  {
+    "id": 10,
+    "title": "Support, Resistance, Breakout and Volume",
+    "summary": "Entry, stop-loss and exit with charts",
+    "url": "/academy/topic-10.pdf",
+    "pages": 5,
+    "visual": ""
+  },
+  {
+    "id": 11,
+    "title": "Top Technical Indicators",
+    "summary": "EMA, RSI, MACD, Bollinger, VWAP, ATR, Supertrend",
+    "url": "/academy/topic-11.pdf",
+    "pages": 8,
+    "visual": ""
+  },
+  {
+    "id": 12,
+    "title": "Risk Management and Psychology",
+    "summary": "Position size, F&O risk and discipline",
+    "url": "/academy/topic-12.pdf",
+    "pages": 4,
+    "visual": ""
+  },
+  {
+    "id": 13,
+    "title": "Derivatives, Futures and Nifty",
+    "summary": "Lot sizes, margin and how futures work",
+    "url": "/academy/topic-13.pdf",
+    "pages": 3,
+    "visual": ""
+  },
+  {
+    "id": 14,
+    "title": "Options, PCR and Open Interest",
+    "summary": "Calls, puts, Greeks, VIX, option chain",
+    "url": "/academy/topic-14.pdf",
+    "pages": 5,
+    "visual": ""
+  },
+  {
+    "id": 15,
+    "title": "Option Strategies",
+    "summary": "Payoff charts with maximum profit and loss",
+    "url": "/academy/topic-15.pdf",
+    "pages": 9,
+    "visual": ""
+  },
+  {
+    "id": 16,
+    "title": "Trading Terminal and Intraday",
+    "summary": "Watchlist, bid-ask, orders, basket, charges",
+    "url": "/academy/topic-16.pdf",
+    "pages": 6,
+    "visual": ""
+  },
+  {
+    "id": 17,
+    "title": "MCX, Gold, Commodities and Currency",
+    "summary": "Lot sizes, drivers and hedging",
+    "url": "/academy/topic-17.pdf",
+    "pages": 3,
+    "visual": ""
+  },
+  {
+    "id": 18,
+    "title": "News, Events and Market Impact",
+    "summary": "What moves prices and how to react",
+    "url": "/academy/topic-18.pdf",
+    "pages": 3,
+    "visual": ""
+  },
+  {
+    "id": 19,
+    "title": "Algo Trading and AI",
+    "summary": "Strategies, how AI works and its limits",
+    "url": "/academy/topic-19.pdf",
+    "pages": 3,
+    "visual": ""
+  },
+  {
+    "id": 20,
+    "title": "Backtesting and Broker API",
+    "summary": "Test a strategy, connect and go live safely",
+    "url": "/academy/topic-20.pdf",
+    "pages": 6,
+    "visual": ""
+  },
+  {
+    "id": 21,
+    "title": "More Market Topics",
+    "summary": "IPO, bonds, crypto, NRI and complaints",
+    "url": "/academy/topic-21.pdf",
+    "pages": 3,
+    "visual": ""
+  },
+  {
+    "id": 22,
+    "title": "Finance Words A to Z",
+    "summary": "Quick glossary",
+    "url": "/academy/topic-22.pdf",
+    "pages": 3,
+    "visual": ""
+  },
+  {
+    "id": 23,
+    "title": "Get Help With Your Algo",
+    "summary": "Customised guidance from My Trade Journal",
+    "url": "/academy/topic-23.pdf",
+    "pages": 2,
+    "visual": ""
+  }
+]

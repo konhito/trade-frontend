@@ -22,6 +22,16 @@
 .report h1 {font-size: 18px; font-weight: 700; margin: 0 0 3px}
 .report p, .report small {color: #9aa4b9; font-size: 11px; margin: 0}
 .report b {padding: 0 6px}
+.exportBrand {display: none; align-items: center; gap: 10px; padding-bottom: 14px; margin-bottom: 14px; border-bottom: 1px solid #303747}
+.exportBrand img {width: 52px; height: 52px}
+.exportBrand strong {display: block; color: #fff; font-size: 19px}
+.exportBrand span {margin-left: auto; color: #c5cee0; font-size: 13px; white-space: nowrap}
+@container (max-width: 440px) {
+  .exportBrand {gap: 6px}
+  .exportBrand img {width: 36px; height: 36px}
+  .exportBrand strong {font-size: 15px}
+  .exportBrand span, .exportBrand small {font-size: 10px}
+}
 .report a {color: #b4c4df; text-decoration: none}
 .report a:hover {text-decoration: underline}
 .metrics,.top,.bottom {display: grid; gap: var(--gap)}
